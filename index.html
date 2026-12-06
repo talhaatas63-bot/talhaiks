@@ -100,11 +100,18 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 2px var(--ac),0 0 0 6px rgba(217,84,127,.22)}
 .lock{display:flex;align-items:center;gap:12px;margin:2px 18px 10px;padding:10px 12px;background:var(--sf2);border-radius:14px}
 .lock[hidden]{display:none}
-.pm{display:flex;align-items:center;gap:6px;padding:0 18px 12px}
-.pm button{border:0;border-radius:16px;padding:7px 16px;font:600 13px Figtree,system-ui,sans-serif;background:var(--ln);color:var(--ink);cursor:pointer}
-.pm button[aria-pressed=true]{background:var(--ac);color:#fff}
-.pm button:disabled{opacity:.45;cursor:default}
-.pm small{color:var(--mu);font-size:12px;line-height:1.25;margin-left:4px}
+.pm{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 12px;padding:0 18px 12px}
+.pm[hidden]{display:none}
+.pm .pl{font:700 14px Figtree,system-ui,sans-serif;color:var(--mu);cursor:pointer;min-width:52px;transition:color .2s}
+#pmo{text-align:right}
+.pm .pl.on{color:var(--ink)}
+.pm .pl.off{opacity:.4;cursor:default}
+.pmsw{position:relative;flex:none;width:56px;height:32px;border:0;border-radius:16px;padding:0;background:var(--lv);cursor:pointer;transition:background .22s;-webkit-tap-highlight-color:transparent}
+.pmsw[aria-checked=true]{background:var(--ac)}
+.pmsw i{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .25s cubic-bezier(.3,.7,.4,1)}
+.pmsw[aria-checked=true] i{transform:translateX(24px)}
+.pmsw:disabled{opacity:.55;cursor:default}
+.pm small{flex-basis:100%;text-align:center;color:var(--mu);font-size:12px;line-height:1.25}
 .sws{display:flex;gap:10px;padding:2px 18px 12px;overflow-x:auto;scrollbar-width:none}
 .sws::-webkit-scrollbar{display:none}
 .sws[hidden]{display:none}
@@ -214,7 +221,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
     <div class="row"><b id="tname"></b><span class="val" id="tval"></span><button class="reset" id="treset">Sıfırla</button></div>
     <div class="slw" id="slw"><input type="range" id="sl" aria-labelledby="tname"></div>
     <div class="sws" id="sws" role="group" aria-label="Renk" hidden></div>
-    <div class="pm" id="pm" role="group" aria-label="Yerleştirme" hidden><button data-m="0" aria-pressed="true">Oto</button><button data-m="1" aria-pressed="false">Manuel</button><small id="pmtxt"></small></div>
+    <div class="pm" id="pm" role="group" aria-label="Yerleştirme" hidden><span class="pl on" id="pmo" data-m="0">Oto</span><button class="pmsw" id="pmsw" role="switch" aria-checked="false" aria-label="Manuel yerleştirme"><i></i></button><span class="pl" id="pmm" data-m="1">Manuel</span><small id="pmtxt"></small></div>
     <button class="done" id="done" aria-label="Tamam: araçlara dön" title="Tamam"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
     <div class="more"><div>
     <div class="lock" id="lockrow">
@@ -448,7 +455,7 @@ let FULL=null;
 function setImage(id,isSample,full){
  FULL=full||{id,w:id.width,h:id.height};
  W=id.width;H=id.height;M=Math.min(W,H);src=id.data;orig=id;blr=boxBlur(src,W,H,Math.max(2,Math.round(M/170)));
- cv.width=W;cv.height=H;out=ctx.createImageData(W,H);AUTO=null;DETD=false;FM=null;FSNAP.clear();curFid=0;HM=null;HMS=0;ES=null;detTok++;autoMsg='';S=defaults();F=null;sample=isSample;$('tag').hidden=!isSample;
+ cv.width=W;cv.height=H;out=ctx.createImageData(W,H);AUTO=null;DETD=!!isSample;FM=null;FSNAP.clear();curFid=0;HM=null;HMS=0;ES=null;detTok++;autoMsg='';S=defaults();F=null;sample=isSample;$('tag').hidden=!isSample;
  if(isSample){Object.assign(S,{smooth:50});S.t.eyes.v=30;S.t.nose.v=35;S.t.lips.v=25;S.t.waist.v=40;}
  hist=[];hi=-1;commit();Z.z=1;Z.px=Z.py=0;layout();render();renderTools();renderPanel();
 }
@@ -1043,7 +1050,7 @@ function renderPanel(){
  $('treset').textContent=d.t==='spot'?'Lekeleri temizle':d.t==='free'?'Çekmeleri temizle':d.t==='filt'?'Filtreyi kaldır':d.t==='crop'?'Kırpmayı kaldır':'Sıfırla';
  if(d.hair&&FM)needHair();
  const fp=d.id==='push',on=fp?S.flock:S.lock;$('focus').hidden=!d.pts||d.t==='band'||!manual();
- {const pm=$('pm'),on=pmTool(d);pm.hidden=!on;if(on){const ha=hasAuto(d),[bo,bm]=pm.querySelectorAll('button');bo.disabled=!ha;bo.setAttribute('aria-pressed',String(!manual()));bm.setAttribute('aria-pressed',String(manual()));
+ {const pm=$('pm'),on=pmTool(d);pm.hidden=!on;if(on){const ha=hasAuto(d),mn=manual(),sw=$('pmsw');sw.disabled=!ha;sw.setAttribute('aria-checked',String(mn));$('pmo').classList.toggle('on',!mn);$('pmo').classList.toggle('off',!ha);$('pmm').classList.toggle('on',mn);
   $('pmtxt').textContent=!ha?(DETD?'Otomatik yer bulunamadı: halkayı elle yerleştir':'Yüz ve vücut aranıyor…'):man?'Halkayı kendin yerleştir':'Yüze ve vücuda göre kendiliğinden yerleşir';}}$('lockrow').hidden=!(WARP(d)||fp);swatches(d);$('lock').checked=on;
  $('locktxt').textContent=fp?(on?'Açık: sadece başladığın renkteki bölge uzar, duvar yerinde kalır':'Kapalı: halkanın altındaki her şey uzar'):(d.bp?(on?'Açık: duvar ve çizgiler yerinde kalır, sadece halkanın ortasındaki renkler şekillenir':'Kapalı: halkanın altındaki her şey, arka plan dahil şekillenir'):(on?'Açık: etki halkanın içinde kalır':'Kapalı: etki çevreye yayılır'));
  hint();
@@ -1080,7 +1087,7 @@ sl.oninput=()=>{const d=TD[sel],v=+sl.value,t=d.t,pf=S.filter.id;
 sl.onchange=()=>{const t=TD[sel].t;if(t!=='spot'&&t!=='free')commit();};
 let man=localStorage.getItem('tk.man')==='1';const hasAuto=d=>!!(AUTO&&AUTO[d.id]),manual=()=>man||!hasAuto(TD[sel]),pmTool=d=>!!(d&&d.pts&&d.t!=='free');
 let ovOff=false,ovHinted=false;const ringTool=()=>pmTool(TD[sel])&&manual();
-$('pm').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled)return;const nm=b.dataset.m==='1';if(nm===man)return;man=nm;try{localStorage.setItem('tk.man',man?'1':'0');}catch(_){}
+$('pm').onclick=e=>{const b=e.target.closest('[data-m],#pmsw');if(!b||$('pmsw').disabled)return;const nm=b.id==='pmsw'?!man:b.dataset.m==='1';if(nm===man)return;man=nm;try{localStorage.setItem('tk.man',man?'1':'0');}catch(_){}
  if(!man&&AUTO){let ch=0;for(const id in AUTO){const st=S.t[id],d=TD[id];if(!st||!d||!d.pts||!st.touched)continue;const h=home(d);st.pts=h.pts;st.r=h.r;if(h.a!=null)st.a=h.a;else delete st.a;st.touched=0;ch=1;}if(ch){commit();req();}}
  showOv();renderPanel();drawOv();if(man)flash('Halkayı sürükleyerek taşı, kenardaki tutamaçtan boyutlandır',2600);};
 const ghost=on=>{if(!ringTool())return;if(on){ovOff=true;ov.classList.add('ghost');}else if(ovOff&&!ovHinted){ovHinted=true;flash('Halkayı yeniden görmek için fotoğrafa dokun',2600);}};
