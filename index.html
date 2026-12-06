@@ -345,7 +345,7 @@ const TOOLS=[
  {id:'bgblur',c:'skin',n:'Arka plan bulanıklığı',t:'blur',pts:[[.5,.42]],r:.42,ax:.62,ay:1.08,ic:'bokeh',h:'Halkayla kişiyi çevrele: dışı kademeli bulanıklaşır, içi net kalır'},
  {id:'zblur',c:'skin',n:'Zoom bulanıklık',t:'blur',pts:[[.5,.42]],r:.42,ax:.62,ay:1.08,ic:'zoomb',h:'Halkayla kişiyi çevrele: çevresi merkezden dışa doğru akar, kişi net kalır'},
  {id:'lipstick',c:'makeup',n:'Ruj',t:'mk',bl:'lip',pts:[[.5,.3004]],r:.05,ax:1.35,ay:.62,ic:'lipstick',h:'Halkayı dudaklara oturt, rengi aşağıdan seç',
-  cols:[['Kırmızı','#c8102e'],['Gül','#c0566b'],['Nude','#b5796a'],['Bordo','#6e1426'],['Mercan','#e0604a'],['Pembe','#e3739a'],['Erik','#7a2f55']]},
+  cols:[['Bej nude · mat','#a9725f',{f:'mat'}],['Krem bej · saten','#c39883',{f:'saten'}],['Şeftali bej · yumuşak mat','#c98b74',{f:'mat'}],['Şeftali nude · parlak','#d08870',{f:'parlak'}],['Doğal nude · şeffaf','#bf8576',{f:'seffaf'}],['Karamel nude · mat','#a5654a',{f:'mat'}],['Tarçın kahve · mat','#93503c',{f:'mat'}],['Toprak kahve · mat','#845848',{f:'mat'}],['Soğuk pembe nude · mat','#b7737b',{f:'mat'}],['Açık gül kurusu · mat','#c6878b',{f:'mat'}],['Gül kurusu · mat','#ad6068',{f:'mat'}],['Pembe gül kurusu · saten','#bd7a78',{f:'saten'}],['Gül kurusu · parlak','#b26b70',{f:'parlak'}],['Kiremit gül · yumuşak mat','#a4524a',{f:'mat'}],['Mavi alt tonlu kırmızı · mat','#b0182d',{f:'mat'}],['Klasik koyu kırmızı · mat','#a01d22',{f:'mat'}],['Vişne · saten','#861c2c',{f:'saten'}],['Şeffaf mürdüm · parlak','#5e1f30',{f:'seffaf'}]]},
  {id:'blush',c:'makeup',n:'Allık',t:'mk',bl:'soft',pts:[[.4356,.2596],[.5644,.2596]],r:.045,ax:1.1,ay:.8,ic:'blush',h:'İki halkayı elmacık kemiklerine koy',
   cols:[['Pembe','#e8798a'],['Şeftali','#f0906a'],['Gül','#c9606e'],['Mercan','#e9725a'],['Bronz','#b9714a']]},
  {id:'eyeshadow',c:'makeup',n:'Far',t:'mk',bl:'soft',pts:[[.4556,.1845],[.5444,.1845]],r:.028,ax:1.35,ay:.62,ic:'shadow',h:'İki halkayı göz kapaklarının üstüne koy',
@@ -845,11 +845,16 @@ function makeup(o){for(const d of TOOLS){if(d.t!=='mk')continue;const st=S.t[d.i
  const key=JSON.stringify([st.pts,st.r,st.a||0,st.c||0,W,H,!!FM,AUTO&&AUTO[d.id]&&AUTO[d.id].r]);let C=MKC[d.id];if(!C||C.k!==key)C=MKC[d.id]={k:key,ms:buildMasks(d,st)};
  const s2=st.v/100,[tr,tg,tb]=hex(d.cols[st.c||0][1]),YT=.299*tr+.587*tg+.114*tb,cbT=tb-YT,crT=tr-YT;
  for(const e of C.ms){if(!e||!e.m)continue;const mk=e.m,{x0,y0,w,h,a}=mk;
-  let Ym=0;if(d.bl==='lip'){let n=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const wa=a[y*w+x];if(wa<.5)continue;const k=((y0+y)*W+x0+x)*4;Ym+=(.299*o[k]+.587*o[k+1]+.114*o[k+2])*wa;n+=wa;}Ym=n?Ym/n:120;}
+  let Ym=0;if(d.bl==='lip'){// median brightness: the dark lip line must not pull the reference down
+   const hs=new Float32Array(256);let n=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const wa=a[y*w+x];if(wa<.5)continue;const k=((y0+y)*W+x0+x)*4;hs[(.299*o[k]+.587*o[k+1]+.114*o[k+2])|0]+=wa;n+=wa;}
+   Ym=120;if(n){let c=0;for(let i=0;i<256;i++){c+=hs[i];if(c>=n*.5){Ym=i;break;}}}}
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){let wa=a[y*w+x];if(wa<.003)continue;const k=((y0+y)*W+x0+x)*4,r=o[k],g=o[k+1],b=o[k+2],Y=.299*r+.587*g+.114*b;let nr,ng,nb;
    if(d.bl==='lip'){// keep the lips' own light and texture, change the colour underneath
-    let Y2=Y+(YT-Ym)*.85;const hl=clamp((Y-Ym-14)/45,0,1);Y2+=(Y-Y2)*hl*.55;const kk=clamp(Y2/Math.max(25,YT),.35,1.12),cb=cbT*kk,cr=crT*kk;
-    nr=Y2+cr;nb=Y2+cb;ng=(Y2-.299*nr-.114*nb)/.587;wa*=s2*.92;}
+    const fin=(d.cols[st.c||0][2]||{}).f||'saten',dt=Y-Ym;let Y2=YT+dt*(fin==='mat'?.7:fin==='parlak'?1.15:.95);if(Y<Ym)Y2=YT*Math.max(.2,Y/Math.max(8,Ym))*.35+Y2*.65;
+    const hl=clamp((Y-Ym-12)/45,0,1);
+    if(fin==='mat')Y2+=(Y-Y2)*hl*.15;else if(fin==='saten')Y2+=(Y-Y2)*hl*.5;else{Y2+=(Y-Y2)*hl*.7;Y2+=(255-Y2)*hl*hl*.45;}
+    const kk=clamp(Y2/Math.max(25,YT),.35,1.12)*(1-hl*(fin==='mat'?0:.45)),cb=cbT*kk*1.12,cr=crT*kk*1.12;
+    nr=Y2+cr;nb=Y2+cb;ng=(Y2-.299*nr-.114*nb)/.587;wa*=s2*(fin==='seffaf'?.6:fin==='mat'?.96:.92);}
    else if(d.bl==='lens'){const rr=Math.hypot(x0+x-mk.cx,y0+y-mk.cy)/mk.R;wa*=clamp((rr-.27)/.17,0,1)*(1-clamp((Y-185)/45,0,1));let Y2=Y*.62+YT*.42;if(rr>.84)Y2*=.82;
     const kk=clamp(Y2/Math.max(25,YT),.3,1.4);nr=Y2+crT*kk;nb=Y2+cbT*kk;ng=(Y2-.299*nr-.114*nb)/.587;wa*=s2*.85;}
    else if(d.bl==='brow'){nr=r*clamp(tr/150,.34,1);ng=g*clamp(tg/150,.3,1);nb=b*clamp(tb/150,.27,1);wa=Math.min(1,wa*s2*1.2);}
@@ -1035,10 +1040,11 @@ function renderPanel(){
  $('locktxt').textContent=fp?(on?'Açık: sadece başladığın renkteki bölge uzar, duvar yerinde kalır':'Kapalı: halkanın altındaki her şey uzar'):(d.bp?(on?'Açık: duvar ve çizgiler yerinde kalır, sadece halkanın ortasındaki renkler şekillenir':'Kapalı: halkanın altındaki her şey, arka plan dahil şekillenir'):(on?'Açık: etki halkanın içinde kalır':'Kapalı: etki çevreye yayılır'));
  hint();
 }
+const FINBG={mat:c=>c,saten:c=>`radial-gradient(circle at 34% 30%,rgba(255,255,255,.32),transparent 42%),${c}`,parlak:c=>`radial-gradient(circle at 34% 28%,rgba(255,255,255,.85),rgba(255,255,255,0) 30%),${c}`,seffaf:c=>`radial-gradient(circle at 34% 28%,rgba(255,255,255,.7),rgba(255,255,255,0) 30%),${c}99`};
 function swatches(d){const el=$('sws');
  if(d.t==='fshape'){el.hidden=false;const f=S.fs||{};el.innerHTML=FMODES.map((m,i)=>`<button class="st md${f[m.k]?' u':''}" data-ci="${i}" aria-pressed="${m.k===fmode}" aria-label="${m.n}"><svg viewBox="0 0 24 24"><path d="${m.ic}"/></svg>${m.n}</button>`).join('');return;}
  if(!d.cols){el.hidden=true;el.innerHTML='';return;}const ci=S.t[d.id].c||0;el.hidden=false;
- el.innerHTML=d.cols.map(([n,c,o],i)=>o&&o.ic?`<button class="st" data-ci="${i}" aria-pressed="${i===ci}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" style="color:${c}"><path d="${o.ic}"/></svg></button>`:`<button style="background:${c}" data-ci="${i}" aria-pressed="${i===ci}" title="${n}" aria-label="${n}"></button>`).join('');}
+ el.innerHTML=d.cols.map(([n,c,o],i)=>o&&o.ic?`<button class="st" data-ci="${i}" aria-pressed="${i===ci}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" style="color:${c}"><path d="${o.ic}"/></svg></button>`:`<button style="background:${o&&o.f?FINBG[o.f](c):c}" data-ci="${i}" aria-pressed="${i===ci}" title="${n}" aria-label="${n}"></button>`).join('');}
 $('sws').onclick=e=>{const b=e.target.closest('[data-ci]');if(!b)return;if(TD[sel].t==='fshape'){fmode=FMODES[+b.dataset.ci].k;renderPanel();return;}const d=TD[sel],st=S.t[d.id];st.c=+b.dataset.ci;if(!st.v)st.v=60;commit();renderTools();renderPanel();req();};
 function rotp(cx,cy,a,lx,ly){const c=Math.cos(a),s=Math.sin(a);return[cx+lx*c-ly*s,cy+lx*s+ly*c];}
 function lc(m,p,a){const dx=m.x-p[0]*W,dy=m.y-p[1]*H,c=Math.cos(a),s=Math.sin(a);return[dx*c+dy*s,-dx*s+dy*c];}
