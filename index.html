@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Talhaİks">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,700&family=Figtree:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,700&family=Figtree:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE everyday: a shipped beauty-camera app, calm and premium
    IDEA the dark editing screen of a phone photo editor
@@ -455,22 +455,39 @@ let pend=false;const req=()=>{if(!pend){pend=true;requestAnimationFrame(()=>{pen
 /* ---------- automatic face & body finding (on the phone, nothing is uploaded) ---------- */
 const MPB='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',MPM='https://storage.googleapis.com/mediapipe-models/';
 let MP=null;
-function loadMP(){if(!MP)MP=(async()=>{const v=await import(MPB+'/vision_bundle.mjs'),fs=await v.FilesetResolver.forVisionTasks(MPB+'/wasm');
- const mk=(C,url,o)=>C.createFromOptions(fs,{baseOptions:{modelAssetPath:url,delegate:'GPU'},runningMode:'IMAGE',...o}).catch(()=>C.createFromOptions(fs,{baseOptions:{modelAssetPath:url,delegate:'CPU'},runningMode:'IMAGE',...o}));
- const[face,pose]=await Promise.all([mk(v.FaceLandmarker,MPM+'face_landmarker/face_landmarker/float16/1/face_landmarker.task',{numFaces:1}).catch(()=>null),
-  mk(v.PoseLandmarker,MPM+'pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',{numPoses:1}).catch(()=>null)]);
- if(!face&&!pose)throw new Error('no models');return{face,pose};})().catch(e=>{MP=null;throw e;});return MP;}
-async function autoFind(){const tok=++detTok;flash('Yüz ve vücut aranıyor…',0);let m;
- try{m=await loadMP();}catch(e){if(tok===detTok)flash('Otomatik bulma açılamadı: halkaları elle yerleştir',3500);return;}
- if(tok!==detTok)return;const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(orig,0,0);
- let f=null,q=null;try{if(m.face){const r=m.face.detect(c);f=r.faceLandmarks&&r.faceLandmarks[0]||null;}}catch(e){}
- try{if(m.pose){const r=m.pose.detect(c);q=r.landmarks&&r.landmarks[0]||null;}}catch(e){}
+const MPFACE=MPM+'face_landmarker/face_landmarker/float16/1/face_landmarker.task',MPPOSE=MPM+'pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+// one model after the other: the 2 MB engine is then fetched once, not twice at the same time
+async function mkModels(v,fs){const mk=(C,url,o)=>C.createFromOptions(fs,{baseOptions:{modelAssetPath:url,delegate:'GPU'},runningMode:'IMAGE',...o}).catch(()=>C.createFromOptions(fs,{baseOptions:{modelAssetPath:url,delegate:'CPU'},runningMode:'IMAGE',...o}));
+ const face=await mk(v.FaceLandmarker,MPFACE,{numFaces:1}).catch(()=>null),pose=await mk(v.PoseLandmarker,MPPOSE,{numPoses:1}).catch(()=>null);
+ if(!face&&!pose)throw new Error('no models');return{face,pose};}
+const runK=(m,k,img)=>{if(k==='face'){if(!m.face)return null;const r=m.face.detect(img);return r.faceLandmarks&&r.faceLandmarks[0]||null;}if(!m.pose)return null;const r=m.pose.detect(img);return r.landmarks&&r.landmarks[0]||null;};
+function loadMP(){if(!MP)MP=(async()=>{const v=await import(MPB+'/vision_bundle.mjs');return mkModels(v,await v.FilesetResolver.forVisionTasks(MPB+'/wasm'));})().catch(e=>{MP=null;throw e;});return MP;}
+let MW,mwN=0;const mwCb={};
+function mwFail(){MW=false;for(const id in mwCb){mwCb[id][1](new Error('worker'));delete mwCb[id];}}
+function mpWorker(){if(MW===undefined){try{if(typeof createImageBitmap!=='function')throw 0;
+  const code='self.exports={};self.module={exports:self.exports};let __v=null;'+
+   'const MPFACE='+JSON.stringify(MPFACE)+',MPPOSE='+JSON.stringify(MPPOSE)+';'+'const __mk=('+mkModels.toString()+'),__run='+runK.toString()+';let __P=null;'+
+   'onmessage=async e=>{const{id,k,img}=e.data;let m;try{if(!__v){const t=await(await fetch('+JSON.stringify(MPB+'/vision_bundle.cjs')+')).text();importScripts(URL.createObjectURL(new Blob([t],{type:"text/javascript"})));__v=self.exports;}if(!__P)__P=__v.FilesetResolver.forVisionTasks('+JSON.stringify(MPB+'/wasm')+').then(fs=>__mk(__v,fs));m=await __P;}catch(err){__P=null;postMessage({id,fatal:String(err&&err.message||err)});return;}'+
+   'try{const r=__run(m,k,img);postMessage({id,r:r&&r.map(p=>({x:p.x,y:p.y,visibility:p.visibility}))});}catch(err){postMessage({id,r:null});}try{img.close();}catch(err){}};';
+  MW=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
+  MW.onmessage=e=>{const d=e.data,c=mwCb[d.id];delete mwCb[d.id];if(d.fatal){console.warn("finder worker:",d.fatal);mwFail();if(c)c[1](new Error('worker'));return;}if(c)c[0](d.r);};
+  MW.onerror=e=>{console.warn("finder worker error:",e.message);e.preventDefault();mwFail();};}catch(e){MW=false;}}return MW||null;}
+// find a face or a body in a canvas: in the worker when we can, on the page if not
+async function det(k,c){const w=mpWorker();
+ if(w){try{const img=await createImageBitmap(c);return await new Promise((res,rej)=>{const id=++mwN;mwCb[id]=[res,rej];w.postMessage({id,k,img},[img]);});}catch(e){if(MW)throw e;}}
+ const m=await loadMP();await new Promise(r=>setTimeout(r,30));return runK(m,k,c);}
+async function autoFind(){const tok=++detTok;flash('Yüz ve vücut aranıyor…',0);
+ const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(orig,0,0);
+ let f=null,q=null,bad=0;try{f=await det('face',c);}catch(e){bad++;}if(tok!==detTok)return;
+ try{q=await det('pose',c);}catch(e){bad++;}if(tok!==detTok)return;
+ if(bad===2){flash('Otomatik bulma açılamadı: halkaları elle yerleştir',3500);return;}
+ const m={face:1};
  // small face in a full-body shot: zoom into the head the body finder located and look again
  if(!f&&q&&m.face){try{const hp=[0,1,2,3,4,5,6,7,8,9,10].map(i=>q[i]).filter(p=>p&&(p.visibility==null||p.visibility>.3));
   if(hp.length>=3){let x0=1,y0=1,x1=0,y1=0;hp.forEach(p=>{x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y);});
    const sw=Math.hypot((q[11].x-q[12].x)*W,(q[11].y-q[12].y)*H),side=Math.max((x1-x0)*W*2.6,sw*1.1,48),cx=(x0+x1)/2*W,cy=(y0+y1)/2*H-side*.05,sx=cx-side/2,sy=cy-side/2;
    const k=document.createElement('canvas');k.width=k.height=512;k.getContext('2d').drawImage(...(FULL&&FULL.img?[FULL.img,sx*FULL.w/W,sy*FULL.h/H,side*FULL.w/W,side*FULL.h/H]:[c,sx,sy,side,side]),0,0,512,512);
-   const r=m.face.detect(k),L=r.faceLandmarks&&r.faceLandmarks[0];if(L)f=L.map(p=>({x:(sx+p.x*side)/W,y:(sy+p.y*side)/H}));
+   const L=await det('face',k);if(tok!==detTok)return;if(L)f=L.map(p=>({x:(sx+p.x*side)/W,y:(sy+p.y*side)/H}));
    // a tiny face with sunglasses can slip: line the mesh up with the body finder's nose, mouth and eyes
    const ok=i=>q[i]&&(q[i].visibility==null||q[i].visibility>.5);
    if(f&&ok(0)&&ok(9)&&ok(10)&&ok(2)&&ok(5)){const md=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2}),dd=(a,b)=>Math.hypot((a.x-b.x)*W,(a.y-b.y)*H),
@@ -664,7 +681,7 @@ ba.addEventListener('contextmenu',e=>e.preventDefault());
 $('upl').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click();}});
 let fullURL=null;
 $('file').onchange=()=>{const f=$('file').files[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();
- im.onload=()=>{const sc=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*sc)),h=Math.max(1,Math.round(im.naturalHeight*sc)),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0,w,h);if(fullURL)URL.revokeObjectURL(fullURL);fullURL=url;setImage(g.getImageData(0,0,w,h),false,{img:im,w:im.naturalWidth,h:im.naturalHeight});showEmpty(false);autoFind();$('file').value='';};
+ im.onload=()=>{const sc=Math.min(1,(matchMedia('(pointer:coarse)').matches?1100:1400)/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*sc)),h=Math.max(1,Math.round(im.naturalHeight*sc)),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0,w,h);if(fullURL)URL.revokeObjectURL(fullURL);fullURL=url;setImage(g.getImageData(0,0,w,h),false,{img:im,w:im.naturalWidth,h:im.naturalHeight});showEmpty(false);autoFind();$('file').value='';};
  im.onerror=()=>{URL.revokeObjectURL(url);$('hint').textContent='Bu dosya açılamadı. JPG veya PNG dene.';};im.src=url;};
 function exportCanvas(){
  const sc=Math.min(1,Math.sqrt(16e6/(FULL.w*FULL.h))),w=Math.max(1,Math.round(FULL.w*sc)),h=Math.max(1,Math.round(FULL.h*sc));
@@ -694,10 +711,9 @@ $('mdsh').onclick=async()=>{try{await navigator.share({files:[new File([BLOB],fn
 $('mdx').onclick=()=>{$('md').hidden=true;EXP=null;};$('md').onclick=e=>{if(e.target===$('md'))$('md').hidden=true;};
 addEventListener('keydown',e=>{if(e.key==='Escape'){$('md').hidden=true;EXP=null;}});
 
-setImage(drawSample(),true);
 function showEmpty(on){$('empty').hidden=!on;$('app').classList.toggle('blank',on);$('hint').hidden=on;}
 $('mirror').onclick=$('addbtn').onclick=()=>$('file').click();
-$('trysample').onclick=()=>showEmpty(false);
+$('trysample').onclick=()=>{if(!src||!sample)setImage(drawSample(),true);showEmpty(false);};
 /* install as an app */
 {const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;let ask=null;
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(!standalone)$('install').hidden=false;});
