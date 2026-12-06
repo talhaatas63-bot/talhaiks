@@ -6,45 +6,45 @@
 <title>Talhaİks Fotoğraf Düzenleyici</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,700&family=Figtree:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday: a shipped beauty-camera app, calm and premium
    IDEA the dark editing screen of a phone photo editor
    PICTURE the photo itself, live-warped, with a draggable target ring on it
-   COLOUR night #0e0d12, surface #18171e, ink #f4f1f3, coral #ff6f61 accent
-   TYPE Manrope 800 for the name + Manrope for everything else
+   COLOUR a makeup compact: espresso #1a1311 ground, cocoa surfaces, powder #f6c9c4 support, lipstick #e8364f accent
+   TYPE Bodoni Moda italic for the name (cosmetics wordmark) + Figtree for everything else
    LAYOUT top bar, photo fills the middle, control sheet at the bottom; centred phone column on a laptop */
-:root{color-scheme:dark;--bg:#0e0d12;--sf:#18171e;--sf2:#24222c;--ln:#34313d;--ink:#f4f1f3;--mu:#a6a1b0;--ac:#ff6f61}
+:root{color-scheme:dark;--bg:#1a1311;--sf:#241a17;--sf2:#33251f;--ln:#4a3830;--ink:#f8ede7;--mu:#c2aa9e;--ac:#e8364f;--pw:#f6c9c4;--on:#fff}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.45 Manrope,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button{font-family:inherit}
 .app{height:100%;max-width:540px;margin:0 auto;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
 @media(min-width:700px){.app{border-left:1px solid var(--ln);border-right:1px solid var(--ln)}}
 header{display:flex;align-items:center;gap:2px;padding:6px 10px}
-.brand{font-weight:800;font-size:21px;letter-spacing:-.02em;margin:0 auto 0 4px}
+.brand{font:italic 700 22px/1 "Bodoni Moda",Didot,Georgia,serif;letter-spacing:-.01em;margin:0 auto 0 6px;padding-right:8px;color:var(--pw);white-space:nowrap}
 .ib{width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
 .ib:hover{background:var(--sf2)}
 .ib:disabled{opacity:.3;cursor:default;background:transparent}
 .ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .ba{width:auto;display:flex;gap:6px;padding:0 12px;background:var(--sf2);font-weight:700;font-size:13px;user-select:none;-webkit-user-select:none;touch-action:none;margin-left:4px}
-.ba.on{background:var(--ac);color:#1d0c09}
-.save{width:auto;justify-content:center;align-items:center;padding:0 14px;background:var(--ink);color:var(--bg);font-weight:800;font-size:14px;margin-left:6px;gap:6px;display:flex}
+.ba.on{background:var(--ac);color:var(--on)}
+.save{width:auto;justify-content:center;align-items:center;padding:0 14px;background:var(--pw);color:#2a1612;font-weight:800;font-size:14px;margin-left:6px;gap:6px;display:flex}
 .save:hover{background:#fff}
 @media(max-width:420px){.save span{display:none}.save{padding:0;width:44px}}
-.view{position:relative;flex:1;overflow:hidden;background:#08070b;touch-action:none;cursor:crosshair}
+.view{position:relative;flex:1;overflow:hidden;background:#110c0b;touch-action:none;cursor:crosshair}
 .stage{position:absolute;left:0;top:0;transform-origin:0 0;box-shadow:0 0 0 1px rgba(255,255,255,.06)}
 .stage canvas{display:block;width:100%;height:100%}
 .stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;transition:opacity .15s}
 .stage svg.ghost{opacity:.12}
-.hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(14,13,18,.86);border:1px solid var(--ln);padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;width:max-content;max-width:calc(100% - 24px);text-align:center;pointer-events:none}
-.hint.orig{background:var(--ac);color:#1d0c09;border-color:var(--ac)}
-.zoom{position:absolute;left:10px;bottom:10px;width:auto;min-width:44px;padding:0 10px;background:rgba(14,13,18,.86);border:1px solid var(--ln);font-weight:700;font-size:13px}
+.hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(26,19,17,.88);border:1px solid var(--ln);padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;width:max-content;max-width:calc(100% - 24px);text-align:center;pointer-events:none}
+.hint.orig{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.zoom{position:absolute;left:10px;bottom:10px;width:auto;min-width:44px;padding:0 10px;background:rgba(26,19,17,.88);border:1px solid var(--ln);font-weight:700;font-size:13px}
 .focus{left:62px;padding:0;width:44px}
 .focus[hidden]{display:none}
-.focus.pulse{background:var(--ac);color:#1d0c09;border-color:var(--ac)}
-.tag{position:absolute;right:10px;bottom:10px;background:rgba(14,13,18,.86);border:1px solid var(--ln);color:var(--mu);font-size:13px;padding:5px 10px;border-radius:10px;pointer-events:none}
+.focus.pulse{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.tag{position:absolute;right:10px;bottom:10px;background:rgba(26,19,17,.88);border:1px solid var(--ln);color:var(--mu);font-size:13px;padding:5px 10px;border-radius:10px;pointer-events:none}
 .sheet{background:var(--sf);border-radius:20px 20px 0 0;padding:14px 0 env(safe-area-inset-bottom,0px);flex:none}
 .row{display:flex;align-items:baseline;gap:10px;padding:0 18px}
 .row b{font-size:16px}
@@ -56,8 +56,8 @@ header{display:flex;align-items:center;gap:2px;padding:6px 10px}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;cursor:pointer;--a:50%;--b:50%}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--ln) var(--a),var(--ac) var(--a),var(--ac) var(--b),var(--ln) var(--b))}
 input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--ln) var(--a),var(--ac) var(--a),var(--ac) var(--b),var(--ln) var(--b))}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 5px rgba(255,111,97,.3);position:relative;z-index:1}
-input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 5px rgba(255,111,97,.3)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 5px rgba(232,54,79,.35);position:relative;z-index:1}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 5px rgba(232,54,79,.35)}
 .lock{display:flex;align-items:center;gap:12px;margin:2px 18px 10px;padding:10px 12px;background:var(--sf2);border-radius:14px}
 .lock[hidden]{display:none}
 .lock span{flex:1;font-weight:700;font-size:14px}
@@ -80,17 +80,17 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .chip svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .chip:hover .ic{background:var(--ln)}
 .chip.sel{color:var(--ink)}
-.chip.sel .ic{background:var(--ac);color:#1d0c09}
+.chip.sel .ic{background:var(--ac);color:var(--on);border-radius:50%}
 .chip.sel .ic.sw{box-shadow:0 0 0 3px var(--sf),0 0 0 5px var(--ac)}
 input[type=range]:disabled{opacity:.35;cursor:default}
 .chip.used::after{content:'';position:absolute;top:2px;right:12px;width:10px;height:10px;border-radius:50%;background:var(--ac);border:2px solid var(--sf)}
-.chip.sel.used::after{background:#fff}
+.chip.sel.used::after{background:var(--pw)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:grid;place-items:center;padding:16px;z-index:5}
 .modal[hidden]{display:none}
 .card{background:var(--sf);border-radius:20px;padding:16px;max-width:460px;width:100%;max-height:100%;display:flex;flex-direction:column;gap:12px}
 .card img{width:100%;min-height:0;object-fit:contain;border-radius:12px;flex:1}
 .card p{margin:0;color:var(--mu);font-size:14px}
-.card button{height:44px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:800;font-size:15px;cursor:pointer}
+.card button{height:44px;border:0;border-radius:12px;background:var(--pw);color:#2a1612;font-weight:800;font-size:15px;cursor:pointer}
 .card button:disabled{opacity:.45;cursor:default}
 .card button[hidden]{display:none}
 .mhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
@@ -100,14 +100,25 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 .card .fmt button{height:auto;padding:10px 12px;background:var(--sf2);color:var(--ink);border:2px solid transparent;text-align:left}
 .fmt small{display:block;font-weight:500;color:var(--mu);font-size:13px}
 .card .fmt button[aria-pressed=true]{border-color:var(--ac)}
-.card #mdsh{background:var(--ac);color:#1d0c09}
+.card #mdsh{background:var(--ac);color:var(--on)}
 .card .sec{background:transparent;color:var(--mu);height:40px}
 .card img{background:var(--sf2);min-height:120px}
+.empty{position:absolute;inset:0;z-index:3;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;overflow:auto}
+.empty[hidden]{display:none}
+.mirror{flex:none;width:min(40vw,19vh,200px);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:radial-gradient(circle at 34% 30%,#5a443b,#2a1e1a 70%);box-shadow:0 0 0 10px var(--sf2),0 0 0 12px var(--ln);color:var(--pw);margin:10px 0 12px}
+.mirror svg{width:30%;height:30%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.mirror:hover{background:radial-gradient(circle at 34% 30%,#6a5046,#2f221d 70%)}
+.empty h1{margin:0;font:italic 700 clamp(28px,8vw,38px)/1.05 "Bodoni Moda",Didot,Georgia,serif;letter-spacing:-.01em}
+.empty p{margin:0;color:var(--mu);max-width:30ch}
+.addbtn{flex:none;height:52px;padding:0 28px;border:0;border-radius:26px;background:var(--ac);color:var(--on);font:800 16px Figtree,system-ui,sans-serif;cursor:pointer;margin-top:6px}
+.addbtn:hover{background:#f04a61}
+.trysample{border:0;background:transparent;color:var(--mu);font:600 14px Figtree,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px}
+.app.blank .sheet,.app.blank #undo,.app.blank #redo,.app.blank #ba,.app.blank #save{opacity:.3;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.sw i,.sw i::after,.chip .ic{transition:none}}
 </style>
 </head>
 <body>
-<div class="app">
+<div class="app blank" id="app">
   <header>
     <label class="ib" title="Fotoğraf yükle" aria-label="Fotoğraf yükle" tabindex="0" id="upl">
       <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="11" r="2"/><path d="M21 16l-5-5-8 9"/><path d="M17 2v5M14.5 4.5h5"/></svg>
@@ -126,6 +137,13 @@ input[type=range]:disabled{opacity:.35;cursor:default}
     <button class="ib zoom" id="zoom" title="Yakınlaştır">1×</button>
     <button class="ib zoom focus" id="focus" title="Halkaya yakınlaştır" aria-label="Halkaya yakınlaştır"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M11 8v6M8 11h6"/></svg></button>
     <div class="tag" id="tag">Örnek görsel</div>
+    <div class="empty" id="empty">
+      <button class="mirror" id="mirror" aria-label="Fotoğraf ekle"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="11" r="2"/><path d="M21 16l-5-5-8 9"/></svg></button>
+      <h1>Bir fotoğraf seç</h1>
+      <p>Fotoğraf yalnızca telefonunda işlenir, hiçbir yere yüklenmez.</p>
+      <button class="addbtn" id="addbtn">Fotoğraf ekle</button>
+      <button class="trysample" id="trysample">Örnek görselle dene</button>
+    </div>
   </div>
 
   <section class="sheet">
@@ -305,7 +323,7 @@ function applySeg(g){if(!F)F=new Float32Array(W*H*2);
  for(let y=by0;y<=by1;y++)C.set(F.subarray((y*W+bx0)*2,(y*W+bx1+1)*2),(y-by0)*bw*2);
  const sF=(qx,qy,o)=>{qx=clamp(qx-bx0,0,bw-1.001);qy=clamp(qy-by0,0,bh-1.001);const ix=qx|0,iy=qy|0,fx=qx-ix,fy=qy-iy,k=(iy*bw+ix)*2,k2=k+bw*2;return C[k+o]*(1-fx)*(1-fy)+C[k+2+o]*fx*(1-fy)+C[k2+o]*(1-fx)*fy+C[k2+2+o]*fx*fy;};
  const rc=g.c;
- for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const d2=(x-cx)**2+(y-cy)**2;if(d2>=R2)continue;const q=1-d2/R2;let wt=q*q*q*.65,qx=x-dx*wt,qy=y-dy*wt;
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const d2=(x-cx)**2+(y-cy)**2;if(d2>=R2)continue;const q=1-d2/R2;let wt=q*q*q*.3,qx=x-dx*wt,qy=y-dy*wt;
   if(rc){const k=srcAt(qx+sF(qx,qy,0),qy+sF(qx,qy,1)),dc=Math.hypot(src[k]-rc[0],src[k+1]-rc[1],src[k+2]-rc[2]),s0=clamp(1-(dc-40)/90,0,1),sim=s0*s0*(3-2*s0);if(sim<1){wt*=sim;qx=x-dx*wt;qy=y-dy*wt;}}
   const i=(y*W+x)*2;F[i]=qx+sF(qx,qy,0)-x;F[i+1]=qy+sF(qx,qy,1)-y;}}
 function srcAt(x,y){return(clamp(Math.round(y),0,H-1)*W+clamp(Math.round(x),0,W-1))*4;}
@@ -431,22 +449,22 @@ function drawOv(){const was=small;small=false;drawRing();if(was!==small)hint();$
 function drawRing(){
  const d=TD[sel];if(showOrig||!S){ov.innerHTML='';return;}
  ov.setAttribute('viewBox',`0 0 ${W} ${H}`);const u=1/(fit*Z.z),ns='vector-effect="non-scaling-stroke"';let h='';
- if(d.t==='free'){const R=S.fsize/2*u,cx=rp.x*W,cy=rp.y*H,col=d.id==='push'?'#fff':'#9fd3ff';h=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="4" ${ns}/><circle cx="${cx}" cy="${cy}" r="${R}" fill="rgba(255,111,97,.08)" stroke="${col}" stroke-width="2" ${ns}/><circle cx="${cx}" cy="${cy}" r="${R*.5}" fill="none" stroke="${col}" stroke-width="1" stroke-dasharray="3 4" opacity=".6" ${ns}/><circle cx="${cx}" cy="${cy}" r="${3*u}" fill="${col}"/>`;}
+ if(d.t==='free'){const R=S.fsize/2*u,cx=rp.x*W,cy=rp.y*H,col=d.id==='push'?'#fff':'#f6c9c4';h=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="4" ${ns}/><circle cx="${cx}" cy="${cy}" r="${R}" fill="rgba(232,54,79,.08)" stroke="${col}" stroke-width="2" ${ns}/><circle cx="${cx}" cy="${cy}" r="${R*.5}" fill="none" stroke="${col}" stroke-width="1" stroke-dasharray="3 4" opacity=".6" ${ns}/><circle cx="${cx}" cy="${cy}" r="${3*u}" fill="${col}"/>`;}
  else if(d.t==='spot')h=S.spots.map(p=>`<circle cx="${p.x*W}" cy="${p.y*H}" r="${p.r*M*1.3}" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3" opacity=".75" ${ns}/>`).join('');
  else if(d.t==='band'){const st=S.t.tall,cy=st.pts[0][1]*H,R=st.r*M;
-  h=`<rect x="0" y="${cy-R}" width="${W}" height="${2*R}" fill="rgba(255,111,97,.14)"/>`+[cy-R,cy+R].map(y=>`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#ff6f61" stroke-width="2" ${ns}/><circle cx="${W/2}" cy="${y}" r="${10*u}" fill="#fff" stroke="#ff6f61" stroke-width="2" ${ns}/>`).join('')+
+  h=`<rect x="0" y="${cy-R}" width="${W}" height="${2*R}" fill="rgba(232,54,79,.14)"/>`+[cy-R,cy+R].map(y=>`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#e8364f" stroke-width="2" ${ns}/><circle cx="${W/2}" cy="${y}" r="${10*u}" fill="#fff" stroke="#e8364f" stroke-width="2" ${ns}/>`).join('')+
    `<path d="M${W/2} ${cy-R*.5}V${cy+R*.5}M${W/2-12*u} ${cy-R*.5+12*u}L${W/2} ${cy-R*.5}L${W/2+12*u} ${cy-R*.5+12*u}M${W/2-12*u} ${cy+R*.5-12*u}L${W/2} ${cy+R*.5}L${W/2+12*u} ${cy+R*.5-12*u}" fill="none" stroke="#fff" stroke-width="2" ${ns}/>`;}
  else if(d.pts){const st=S.t[d.id],f=WARP(d)&&!S.lock?1.7:1;
   const np=st.pts.length;let mx=0,my=0;for(const p of st.pts){mx+=p[0]*W/np;my+=p[1]*H/np;}
   for(const p of st.pts){const cx=p[0]*W,cy=p[1]*H,rx=st.r*M*d.ax,ry=st.r*M*d.ay,tr=`transform="rotate(${(st.a||0)*57.29578} ${cx} ${cy})"`;
    if(f>1)h+=`<ellipse ${tr} cx="${cx}" cy="${cy}" rx="${rx*f}" ry="${ry*f}" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="5 5" opacity=".55" ${ns}/>`;
-   h+=`<ellipse ${tr} cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="rgba(255,111,97,.1)" stroke="#000" stroke-opacity=".35" stroke-width="4" ${ns}/><ellipse ${tr} cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#fff" stroke-width="2" ${ns}/>`+
+   h+=`<ellipse ${tr} cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="rgba(232,54,79,.1)" stroke="#000" stroke-opacity=".35" stroke-width="4" ${ns}/><ellipse ${tr} cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#fff" stroke-width="2" ${ns}/>`+
     (d.t===4&&np>1?(()=>{let ux=cx-mx,uy=cy-my;const l=Math.hypot(ux,uy)||1;ux/=l;uy/=l;const x1=cx+ux*rx*.25,y1=cy+uy*rx*.25,x2=cx+ux*rx*.75,y2=cy+uy*rx*.75,hx=-uy*8*u,hy=ux*8*u;return `<path d="M${x1} ${y1}L${x2} ${y2}M${x2-ux*10*u+hx} ${y2-uy*10*u+hy}L${x2} ${y2}L${x2-ux*10*u-hx} ${y2-uy*10*u-hy}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" ${ns}/>`;})():'')+
-    (canRot(d)?(()=>{const q=hpos(d,st,p,u);return `<line x1="${q.tx}" y1="${q.ty}" x2="${q.ox}" y2="${q.oy}" stroke="#9fd3ff" stroke-width="1.5" ${ns}/><circle cx="${q.ox}" cy="${q.oy}" r="${8*u}" fill="#9fd3ff" stroke="#0e0d12" stroke-width="2" ${ns}/>`;})():'')+
-    (Math.min(rx,ry)/u>28?`<circle cx="${cx}" cy="${cy}" r="${3*u}" fill="#fff"/>`:"")+(()=>{const q=hpos(d,st,p,u);return `<line x1="${q.ex}" y1="${q.ey}" x2="${q.x}" y2="${q.y}" stroke="#fff" stroke-width="1.5" ${ns}/><circle cx="${q.x}" cy="${q.y}" r="${9*u}" fill="#fff" stroke="#ff6f61" stroke-width="3" ${ns}/>`})();}
+    (canRot(d)?(()=>{const q=hpos(d,st,p,u);return `<line x1="${q.tx}" y1="${q.ty}" x2="${q.ox}" y2="${q.oy}" stroke="#f6c9c4" stroke-width="1.5" ${ns}/><circle cx="${q.ox}" cy="${q.oy}" r="${8*u}" fill="#f6c9c4" stroke="#1a1311" stroke-width="2" ${ns}/>`;})():'')+
+    (Math.min(rx,ry)/u>28?`<circle cx="${cx}" cy="${cy}" r="${3*u}" fill="#fff"/>`:"")+(()=>{const q=hpos(d,st,p,u);return `<line x1="${q.ex}" y1="${q.ey}" x2="${q.x}" y2="${q.y}" stroke="#fff" stroke-width="1.5" ${ns}/><circle cx="${q.x}" cy="${q.y}" r="${9*u}" fill="#fff" stroke="#e8364f" stroke-width="3" ${ns}/>`})();}
   small=Math.min(st.r*M*d.ax,st.r*M*d.ay)/u<16;}
  const cr=cropRect(W,H);
- if(cr){const on=d.t==='crop';h+=`<path d="M0 0H${W}V${H}H0Z M${cr.x} ${cr.y}v${cr.h}h${cr.w}v${-cr.h}Z" fill="rgba(8,7,11,${on?.62:.5})" fill-rule="evenodd"/><rect x="${cr.x}" y="${cr.y}" width="${cr.w}" height="${cr.h}" fill="none" stroke="#fff" stroke-width="${on?2:1}" ${ns}/>`;
+ if(cr){const on=d.t==='crop';h+=`<path d="M0 0H${W}V${H}H0Z M${cr.x} ${cr.y}v${cr.h}h${cr.w}v${-cr.h}Z" fill="rgba(17,12,11,${on?.62:.5})" fill-rule="evenodd"/><rect x="${cr.x}" y="${cr.y}" width="${cr.w}" height="${cr.h}" fill="none" stroke="#fff" stroke-width="${on?2:1}" ${ns}/>`;
   if(on)for(let i=1;i<3;i++)h+=`<line x1="${cr.x+cr.w*i/3}" x2="${cr.x+cr.w*i/3}" y1="${cr.y}" y2="${cr.y+cr.h}" stroke="#fff" stroke-opacity=".45" stroke-width="1" ${ns}/><line x1="${cr.x}" x2="${cr.x+cr.w}" y1="${cr.y+cr.h*i/3}" y2="${cr.y+cr.h*i/3}" stroke="#fff" stroke-opacity=".45" stroke-width="1" ${ns}/>`;}
  ov.innerHTML=h;
 }
@@ -523,7 +541,7 @@ ba.addEventListener('contextmenu',e=>e.preventDefault());
 $('upl').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click();}});
 let fullURL=null;
 $('file').onchange=()=>{const f=$('file').files[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();
- im.onload=()=>{const sc=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*sc)),h=Math.max(1,Math.round(im.naturalHeight*sc)),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0,w,h);if(fullURL)URL.revokeObjectURL(fullURL);fullURL=url;setImage(g.getImageData(0,0,w,h),false,{img:im,w:im.naturalWidth,h:im.naturalHeight});$('file').value='';};
+ im.onload=()=>{const sc=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*sc)),h=Math.max(1,Math.round(im.naturalHeight*sc)),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0,w,h);if(fullURL)URL.revokeObjectURL(fullURL);fullURL=url;setImage(g.getImageData(0,0,w,h),false,{img:im,w:im.naturalWidth,h:im.naturalHeight});showEmpty(false);$('file').value='';};
  im.onerror=()=>{URL.revokeObjectURL(url);$('hint').textContent='Bu dosya açılamadı. JPG veya PNG dene.';};im.src=url;};
 function exportCanvas(){
  const sc=Math.min(1,Math.sqrt(16e6/(FULL.w*FULL.h))),w=Math.max(1,Math.round(FULL.w*sc)),h=Math.max(1,Math.round(FULL.h*sc));
@@ -554,6 +572,10 @@ $('mdx').onclick=()=>{$('md').hidden=true;EXP=null;};$('md').onclick=e=>{if(e.ta
 addEventListener('keydown',e=>{if(e.key==='Escape'){$('md').hidden=true;EXP=null;}});
 
 setImage(drawSample(),true);
+function showEmpty(on){$('empty').hidden=!on;$('app').classList.toggle('blank',on);$('hint').hidden=on;}
+$('mirror').onclick=$('addbtn').onclick=()=>$('file').click();
+$('trysample').onclick=()=>showEmpty(false);
+showEmpty(true);
 }
 </script>
 </body>
