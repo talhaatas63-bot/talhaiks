@@ -52,7 +52,13 @@ header{display:flex;align-items:center;gap:2px;padding:6px 10px}
 .focus{left:62px;padding:0;width:44px}
 .focus[hidden]{display:none}
 .focus.pulse{background:var(--ac);color:var(--on);border-color:var(--ac)}
-.tag{position:absolute;right:10px;bottom:10px;background:rgba(255,255,255,.92);border:1px solid var(--ln);color:var(--mu);font-size:13px;padding:5px 10px;border-radius:10px;pointer-events:none}
+.big{position:absolute;right:10px;bottom:10px;background:rgba(255,255,255,.92);border:1px solid var(--ln)}
+.big svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.app.full .big svg{transform:rotate(180deg)}
+.app.blank .big{display:none}
+.app.full .sheet>.lock,.app.full .sheet>.tabs,.app.full .sheet>.tools,.app.full .sheet>.sws{display:none}
+.app.full .sheet{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+.tag{position:absolute;right:10px;bottom:62px;background:rgba(255,255,255,.92);border:1px solid var(--ln);color:var(--mu);font-size:13px;padding:5px 10px;border-radius:10px;pointer-events:none}
 .sheet{background:var(--sf);border-radius:20px 20px 0 0;padding:14px 0 env(safe-area-inset-bottom,0px);flex:none}
 .row{display:flex;align-items:baseline;gap:10px;padding:0 18px}
 .row b{font-size:16px}
@@ -137,6 +143,8 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 .trysample{border:0;background:transparent;color:var(--mu);font:600 14px Figtree,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px}
 .app.blank .sheet,.app.blank #undo,.app.blank #redo,.app.blank #ba,.app.blank #save{opacity:.3;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.sw i,.sw i::after,.chip .ic{transition:none}}
+/* phones: a tighter panel, so the picture is bigger */
+@media (max-height:900px){.sheet{padding-top:10px}.lock{margin:0 18px 6px;padding:6px 12px}.lock small{display:none}.chip{gap:4px;width:72px}.chip .ic{width:44px;height:44px;border-radius:14px}.tools{padding:6px 10px 8px}}
 </style>
 </head>
 <body>
@@ -158,6 +166,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
     <div class="hint" id="hint"></div>
     <button class="ib zoom" id="zoom" title="Yakınlaştır">1×</button>
     <button class="ib zoom focus" id="focus" title="Halkaya yakınlaştır" aria-label="Halkaya yakınlaştır"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M11 8v6M8 11h6"/></svg></button>
+    <button class="ib big" id="big" title="Görseli büyüt" aria-label="Görseli büyüt" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <div class="tag" id="tag">Örnek görsel</div>
     <div class="empty" id="empty">
       <button class="mirror" id="mirror" aria-label="Fotoğraf ekle"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="11" r="2"/><path d="M21 16l-5-5-8 9"/></svg></button>
@@ -732,7 +741,7 @@ $('tools').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;sel=b.data
  if(d.t==='crop'&&S.crop.ar!==d.ar){S.crop.ar=d.ar;commit();}
  renderTools();renderPanel();drawOv();};
 sl.oninput=()=>{const d=TD[sel],v=+sl.value,t=d.t,pf=S.filter.id;
- if(t==='smooth')S.smooth=v;else if(t==='spot'||t==='free'){if(t==='spot')S.bsize=v;else S.fsize=v;const r=view.getBoundingClientRect(),c=img({clientX:r.left+r.width/2,clientY:r.top+r.height/2});rp={x:c.x/W,y:c.y/H};brushOn(1200);drawOv();}
+ if(t==='smooth')S.smooth=v;else if(t==='spot'||t==='free'){if(t==='spot')S.bsize=v;else S.fsize=v;const r=view.getBoundingClientRect(),c=img({clientX:r.left+r.width/2,clientY:r.top+r.height/2});rp={x:c.x/W,y:c.y/H};brushOn(600);drawOv();}
  else if(t==='fshape'){S.fs={...(S.fs||{}),[fmode]:v};}else if(t==='col')S.col[d.id]=v;else if(t==='filt')S.filter={id:d.id,v};else if(t==='crop'){S.crop.s=v/100;drawOv();}else S.t[sel].v=v;
  fill();showVal(d);if(t!=='spot'&&t!=='free'&&t!=='crop')req();
  if(t==='filt'&&pf!==d.id)renderTools();else{const c=document.querySelector('.chip.sel');if(c)c.classList.toggle('used',used(d));}};
@@ -771,7 +780,7 @@ function drawRing(){
 
 /* ---------- zoom & layout ---------- */
 function layout(){
- if(!W)return;const vw=view.clientWidth,vh=view.clientHeight;fit=Math.min((vw-24)/W,(vh-24)/H);const bw=W*fit,bh=H*fit;
+ if(!W)return;const vw=view.clientWidth,vh=view.clientHeight;fit=Math.min((vw-8)/W,(vh-8)/H);const bw=W*fit,bh=H*fit;
  const ex=Math.max(0,(bw*Z.z-vw)/2+40),ey=Math.max(0,(bh*Z.z-vh)/2+40);if(Z.z<=1){Z.px=Z.py=0;}Z.px=clamp(Z.px,-ex,ex);Z.py=clamp(Z.py,-ey,ey);
  stage.style.width=bw+'px';stage.style.height=bh+'px';
  stage.style.transform=`translate(${(vw-bw*Z.z)/2+Z.px}px,${(vh-bh*Z.z)/2+Z.py}px) scale(${Z.z})`;
@@ -783,7 +792,8 @@ function zoomAt(cx,cy,nz){const r=view.getBoundingClientRect(),mx=cx-r.left,my=c
 new ResizeObserver(layout).observe(view);
 view.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,Z.z*(e.deltaY<0?1.15:1/1.15));},{passive:false});
 $('zoom').onclick=e=>{e.stopPropagation();const r=view.getBoundingClientRect(),nz=Z.z<1.5?2:Z.z<2.5?3:1;zoomAt(r.left+r.width/2,r.top+r.height/2,nz);};
-$('zoom').onpointerdown=e=>e.stopPropagation();$('focus').onpointerdown=e=>e.stopPropagation();
+$('zoom').onpointerdown=e=>e.stopPropagation();$('big').onpointerdown=e=>e.stopPropagation();
+$('big').onclick=e=>{e.stopPropagation();const on=$('app').classList.toggle('full');$('big').setAttribute('aria-pressed',on);$('big').title=$('big').ariaLabel=on?'Paneli aç':'Görseli büyüt';};$('focus').onpointerdown=e=>e.stopPropagation();
 $('focus').onclick=e=>{e.stopPropagation();const d=TD[sel];if(!d.pts)return;const st=S.t[sel],ps=st.pts,vw=view.clientWidth,vh=view.clientHeight,bw=W*fit,bh=H*fit;
  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of ps){const rx=st.r*M*d.ax*1.8,ry=st.r*M*d.ay*1.8;x0=Math.min(x0,p[0]*W-rx);x1=Math.max(x1,p[0]*W+rx);y0=Math.min(y0,p[1]*H-ry);y1=Math.max(y1,p[1]*H+ry);}
  const nz=clamp(Math.min(vw*.6/((x1-x0)*fit),vh*.6/((y1-y0)*fit)),1,8),cx=(x0+x1)/2*fit,cy=(y0+y1)/2*fit;
