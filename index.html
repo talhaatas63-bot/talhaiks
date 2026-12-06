@@ -364,7 +364,8 @@ function setImage(id,isSample,full){
  hist=[];hi=-1;commit();Z.z=1;Z.px=Z.py=0;layout();render();renderTools();renderPanel();
 }
 
-let F=null,rp={x:.5,y:.45};
+let F=null,rp={x:.5,y:.45},fshow=false,fT=0;
+const brushOn=ms=>{clearTimeout(fT);fshow=true;if(ms)fT=setTimeout(()=>{fshow=false;drawOv();},ms);};
 function applySeg(g){if(!F)F=new Float32Array(W*H*2);
  const cx=g.x*W,cy=g.y*H,R=g.r*M,R2=R*R,x0=Math.max(0,Math.floor(cx-R)),x1=Math.min(W-1,Math.ceil(cx+R)),y0=Math.max(0,Math.floor(cy-R)),y1=Math.min(H-1,Math.ceil(cy+R));
  if(g.t==='r'){for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const d2=(x-cx)**2+(y-cy)**2;if(d2>=R2)continue;const q=1-d2/R2,k=1-q*q*.3,i=(y*W+x)*2;F[i]*=k;F[i+1]*=k;}return;}
@@ -679,7 +680,7 @@ $('tools').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;sel=b.data
  if(d.t==='crop'&&S.crop.ar!==d.ar){S.crop.ar=d.ar;commit();}
  renderTools();renderPanel();drawOv();};
 sl.oninput=()=>{const d=TD[sel],v=+sl.value,t=d.t,pf=S.filter.id;
- if(t==='smooth')S.smooth=v;else if(t==='spot')S.bsize=v;else if(t==='free'){S.fsize=v;drawOv();}
+ if(t==='smooth')S.smooth=v;else if(t==='spot')S.bsize=v;else if(t==='free'){S.fsize=v;const r=view.getBoundingClientRect(),c=img({clientX:r.left+r.width/2,clientY:r.top+r.height/2});rp={x:c.x/W,y:c.y/H};brushOn(900);drawOv();}
  else if(t==='col')S.col[d.id]=v;else if(t==='filt')S.filter={id:d.id,v};else if(t==='crop'){S.crop.s=v/100;drawOv();}else S.t[sel].v=v;
  fill();showVal(d);if(t!=='spot'&&t!=='free'&&t!=='crop')req();
  if(t==='filt'&&pf!==d.id)renderTools();else{const c=document.querySelector('.chip.sel');if(c)c.classList.toggle('used',used(d));}};
@@ -695,7 +696,7 @@ function drawOv(){const was=small;small=false;drawRing();if(was!==small)hint();$
 function drawRing(){
  const d=TD[sel];if(showOrig||!S){ov.innerHTML='';return;}
  ov.setAttribute('viewBox',`0 0 ${W} ${H}`);const u=1/(fit*Z.z),ns='vector-effect="non-scaling-stroke"';let h='';
- if(d.t==='free'){const R=S.fsize/2*u,cx=rp.x*W,cy=rp.y*H,col=d.id==='push'?'#fff':'#8b70d6';h=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="4" ${ns}/><circle cx="${cx}" cy="${cy}" r="${R}" fill="rgba(217,84,127,.08)" stroke="${col}" stroke-width="2" ${ns}/><circle cx="${cx}" cy="${cy}" r="${R*.5}" fill="none" stroke="${col}" stroke-width="1" stroke-dasharray="3 4" opacity=".6" ${ns}/><circle cx="${cx}" cy="${cy}" r="${3*u}" fill="${col}"/>`;}
+ if(d.t==='free'){if(!fshow){ov.innerHTML='';return;}const R=S.fsize/2*u,cx=rp.x*W,cy=rp.y*H,col=d.id==='push'?'#fff':'#8b70d6';h=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="4" ${ns}/><circle cx="${cx}" cy="${cy}" r="${R}" fill="rgba(217,84,127,.08)" stroke="${col}" stroke-width="2" ${ns}/><circle cx="${cx}" cy="${cy}" r="${R*.5}" fill="none" stroke="${col}" stroke-width="1" stroke-dasharray="3 4" opacity=".6" ${ns}/><circle cx="${cx}" cy="${cy}" r="${3*u}" fill="${col}"/>`;}
  else if(d.t==='spot')h=S.spots.map(p=>`<circle cx="${p.x*W}" cy="${p.y*H}" r="${p.r*M*1.3}" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3" opacity=".75" ${ns}/>`).join('');
  else if(d.t==='band'){const st=S.t.tall,cy=st.pts[0][1]*H,R=st.r*M;
   h=`<rect x="0" y="${cy-R}" width="${W}" height="${2*R}" fill="rgba(217,84,127,.14)"/>`+[cy-R,cy+R].map(y=>`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#d9547f" stroke-width="2" ${ns}/><circle cx="${W/2}" cy="${y}" r="${10*u}" fill="#fff" stroke="#d9547f" stroke-width="2" ${ns}/>`).join('')+
@@ -755,12 +756,12 @@ view.addEventListener('pointerdown',e=>{
  if(showOrig||!S)return;view.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(P.size===2){if(drag&&drag.moved)commit();drag=null;const[a,b]=[...P.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:Z.z,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};return;}
  if(P.size>2)return;const m=img(e);
- if(TD[sel].t==='free'){rp={x:m.x/W,y:m.y/H};drag={k:'free',last:m,sm:m,c:sel==='push'&&S.flock?freeRefs(m,S.fsize/2/(fit*Z.z)):null};drawOv();return;}
+ if(TD[sel].t==='free'){rp={x:m.x/W,y:m.y/H};brushOn(0);drag={k:'free',last:m,sm:m,c:sel==='push'&&S.flock?freeRefs(m,S.fsize/2/(fit*Z.z)):null};drawOv();return;}
  if(TD[sel].t==='crop'){const cr=cropRect(W,H);if(cr&&m.x>=cr.x&&m.x<=cr.x+cr.w&&m.y>=cr.y&&m.y<=cr.y+cr.h){drag={k:'crop',ox:m.x-(cr.x+cr.w/2),oy:m.y-(cr.y+cr.h/2)};return;}}
  drag=hit(m)||{k:'pan',x:e.clientX,y:e.clientY,px:Z.px,py:Z.py,tap:TD[sel].t==='spot',m};
  if(drag.k==='pan'&&Z.z>1)view.style.cursor='grabbing';});
 view.addEventListener('pointermove',e=>{
- if(!P.has(e.pointerId)){if(e.pointerType==='mouse'&&S&&TD[sel].t==='free'&&!showOrig){const m=img(e);rp={x:m.x/W,y:m.y/H};drawOv();}return;}P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(!P.has(e.pointerId)){if(e.pointerType==='mouse'&&S&&TD[sel].t==='free'&&!showOrig){const m=img(e);rp={x:m.x/W,y:m.y/H};brushOn(0);drawOv();}return;}P.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pinch){if(P.size<2)return;const[a,b]=[...P.values()],cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;Z.px+=cx-pinch.cx;Z.py+=cy-pinch.cy;pinch.cx=cx;pinch.cy=cy;zoomAt(cx,cy,pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d);return;}
  if(!drag)return;
  if(drag.k==='free'){const m0=img(e),m=drag.sm={x:drag.sm.x+(m0.x-drag.sm.x)*.5,y:drag.sm.y+(m0.y-drag.sm.y)*.5},dx=m.x-drag.last.x,dy=m.y-drag.last.y;rp={x:m.x/W,y:m.y/H};
@@ -773,9 +774,10 @@ view.addEventListener('pointermove',e=>{
  moveTo(img(e));if(drag.k!=='crop')req();drawOv();});
 function up(e){if(!P.has(e.pointerId))return;P.delete(e.pointerId);
  if(pinch){if(P.size<2)pinch=null;drag=null;return;}
- if(drag){if(drag.k==='free'){if(drag.moved){commit();renderTools();}}else if(drag.k==='pan'){if(drag.tap){const m=drag.m;if(m.x>=0&&m.y>=0&&m.x<W&&m.y<H){S.spots.push({x:m.x/W,y:m.y/H,r:S.bsize/2/(fit*Z.z)/M});commit();renderTools();req();drawOv();}}}else commit();drag=null;}
+ if(drag){if(drag.k==='free'){fshow=false;drawOv();if(drag.moved){commit();renderTools();}}else if(drag.k==='pan'){if(drag.tap){const m=drag.m;if(m.x>=0&&m.y>=0&&m.x<W&&m.y<H){S.spots.push({x:m.x/W,y:m.y/H,r:S.bsize/2/(fit*Z.z)/M});commit();renderTools();req();drawOv();}}}else commit();drag=null;}
  view.style.cursor=Z.z>1?'grab':'crosshair';}
 view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
+view.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&fshow&&!drag){fshow=false;drawOv();}});
 
 /* ---------- before / after, upload, save ---------- */
 const ba=$('ba');
