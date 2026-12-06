@@ -72,6 +72,8 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .sws::-webkit-scrollbar{display:none}
 .sws[hidden]{display:none}
 .sws button{flex:none;width:36px;height:36px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(58,41,68,.18)}
+.sws button.st{background:var(--sf);display:grid;place-items:center}
+.sws button.st svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .sws button[aria-pressed=true]{box-shadow:0 0 0 3px var(--sf),0 0 0 5px var(--ink)}
 .lock span{flex:1;font-weight:700;font-size:14px}
 .lock small{display:block;color:var(--mu);font-weight:500;font-size:13px}
@@ -231,6 +233,10 @@ const I={
  vig:'<rect x="3" y="5" width="18" height="14" rx="3"/><ellipse cx="12" cy="12" rx="5" ry="4"/>',
  crop:'<path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/>',
  lipstick:'<path d="M9 21h6v-8H9z"/><path d="M10 13V7l4-3v9"/>',
+ brow:'<path d="M3 14q8-7 18-2"/><path d="M5 13.5q7-4 13-1.5" opacity=".5"/>',
+ lash:'<path d="M3 14q9 6 18 0"/><path d="M6 15.5l-2 3M9.5 17l-1 3.5M14.5 17l1 3.5M18 15.5l2 3"/>',
+ liner:'<path d="M2 13q9-6 17-1l3-4-1 6q-10-3-19 0z"/>',
+ lens:'<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
  blush:'<circle cx="12" cy="12" r="8"/><circle cx="9" cy="11" r="1.6" fill="currentColor"/><circle cx="14.5" cy="13" r="1.2" fill="currentColor"/><circle cx="12" cy="8.5" r="1" fill="currentColor"/>',
  shadow:'<path d="M2 13s3.6-5 10-5 10 5 10 5"/><path d="M4 11c2-4 5-6 8-6s6 2 8 6" opacity=".5"/><circle cx="12" cy="14" r="2.5"/>',
  bokeh:'<circle cx="12" cy="9" r="3"/><path d="M6.5 20c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6"/><circle cx="3.5" cy="5" r="1.5"/><circle cx="20.5" cy="6" r="2"/><circle cx="20" cy="17" r="1.3"/><circle cx="4" cy="16" r="1.8"/>',
@@ -260,7 +266,15 @@ const TOOLS=[
  {id:'blush',c:'makeup',n:'Allık',t:'mk',bl:'soft',pts:[[.4356,.2596],[.5644,.2596]],r:.045,ax:1.1,ay:.8,ic:'blush',h:'İki halkayı elmacık kemiklerine koy',
   cols:[['Pembe','#e8798a'],['Şeftali','#f0906a'],['Gül','#c9606e'],['Mercan','#e9725a'],['Bronz','#b9714a']]},
  {id:'eyeshadow',c:'makeup',n:'Far',t:'mk',bl:'soft',pts:[[.4556,.1845],[.5444,.1845]],r:.028,ax:1.35,ay:.62,ic:'shadow',h:'İki halkayı göz kapaklarının üstüne koy',
-  cols:[['Kahve','#6b4632'],['Bronz','#a0683a'],['Altın','#c9a24a'],['Mor','#6d4b8a'],['Gece mavisi','#2d4470'],['Füme','#4d4a52']]},
+  cols:[['Kahve','#6b4632'],['Bronz','#a0683a'],['Altın','#c9a24a'],['Mor','#6d4b8a'],['Gece mavisi','#2d4470'],['Füme','#4d4a52'],['Pembe','#c76f86']]},
+ {id:'brow',c:'makeup',n:'Kaş',t:'mk',bl:'brow',fm:1,pts:[[.4556,.165],[.5444,.165]],r:.03,ax:1.3,ay:.5,ic:'brow',h:'Kaşlar kendiliğinden bulunur: rengi ve dolgunluğu aşağıdan seç',
+  cols:[['Doğal kahve','#5b3e2c'],['Koyu kahve','#3a271c'],['Siyah','#1c1717'],['Kumral','#7c5b40'],['Dolgun kahve','#46301f',{th:.28,ic:'M3 15Q12 5 21 12'}],['Dolgun siyah','#1a1515',{th:.28,ic:'M3 15Q12 5 21 12'}]]},
+ {id:'lash',c:'makeup',n:'Kirpik',t:'mk',bl:'lash',fm:1,pts:[[.4556,.192],[.5444,.192]],r:.026,ax:1.3,ay:.62,ic:'lash',h:'Kirpikler göz kapağına kendiliğinden yerleşir: modeli aşağıdan seç',
+  cols:[['Doğal','#1b1517',{n:30,len:.13,w:.018,curl:1,ic:'M3 15Q12 9 21 15M3.0 15.0l-1.5 -2.6M6.6 11.5l-0.9 -2.9M10.2 9.3l-0.3 -3.0M13.8 9.3l0.3 -2.8M17.4 11.5l0.9 -2.4M21.0 15.0l1.5 -1.9'}],['Hacimli','#120e10',{n:46,len:.16,w:.024,curl:1.1,ic:'M3 15Q12 9 21 15M3.0 15.0l-1.5 -3.5M5.3 12.7l-1.1 -3.8M7.5 10.8l-0.8 -4.0M9.8 9.5l-0.4 -4.0M12.0 9.0l0.0 -3.9M14.3 9.5l0.4 -3.7M16.5 10.8l0.8 -3.4M18.8 12.7l1.1 -3.0M21.0 15.0l1.5 -2.5'}],['Uzun','#120e10',{n:36,len:.23,w:.02,curl:1.4,ic:'M3 15Q12 9 21 15M3.0 15.0l-1.5 -5.2M6.0 12.0l-1.0 -5.8M9.0 9.8l-0.5 -6.0M12.0 9.0l0.0 -5.9M15.0 9.8l0.5 -5.4M18.0 12.0l1.0 -4.7M21.0 15.0l1.5 -3.7'}],['Dramatik','#0c090a',{n:56,len:.26,w:.027,curl:1.3,lower:1,ic:'M3 15Q12 9 21 15M3.0 15.0l-1.5 -5.6M5.0 12.9l-1.2 -6.1M7.0 11.1l-0.8 -6.4M9.0 9.8l-0.5 -6.5M11.0 9.1l-0.2 -6.4M13.0 9.1l0.2 -6.2M15.0 9.8l0.5 -5.8M17.0 11.1l0.8 -5.3M19.0 12.9l1.2 -4.7M21.0 15.0l1.5 -4.0'}]]},
+ {id:'liner',c:'makeup',n:'Eyeliner',t:'mk',bl:'liner',fm:1,pts:[[.4556,.192],[.5444,.192]],r:.026,ax:1.3,ay:.62,ic:'liner',h:'Eyeliner üst kirpik çizgisine kendiliğinden çekilir: modeli aşağıdan seç',
+  cols:[['İnce','#141012',{w:.028,wing:0,ic:'M3 14Q12 9 20 13'}],['Kalın','#141012',{w:.06,wing:.05,ic:'M3 14Q12 8 21 12L21 14Q12 11 3 15Z'}],['Kanatlı','#141012',{w:.042,wing:.3,ic:'M3 14Q11 9 18 12L22 8L19 14Q11 11 3 15Z'}],['Kedi gözü','#0f0c0d',{w:.062,wing:.5,ic:'M2 14Q10 8 17 11L23 5L19 14Q10 11 2 15Z'}],['Kahve','#3d2819',{w:.034,wing:.16}]]},
+ {id:'lens',c:'makeup',n:'Göz rengi',t:'mk',bl:'lens',fm:1,pts:[[.4556,.1973],[.5444,.1973]],r:.012,ax:1,ay:1,ic:'lens',h:'Göz bebekleri kendiliğinden bulunur: lens rengini aşağıdan seç',
+  cols:[['Mavi','#3f86c8'],['Yeşil','#4c9a64'],['Ela','#8f7b3b'],['Gri','#8a98a6'],['Bal','#c48a34'],['Mor','#7c62b2']]},
  {id:'br',c:'color',n:'Parlaklık',t:'col',bi:1,ic:'sun',h:'Fotoğrafın genel aydınlığını ayarla'},
  {id:'ct',c:'color',n:'Kontrast',t:'col',bi:1,ic:'ct',h:'Açık ve koyu tonlar arasındaki farkı ayarla'},
  {id:'sat',c:'color',n:'Doygunluk',t:'col',bi:1,ic:'drop',h:'Renklerin canlılığını ayarla'},
@@ -289,7 +303,7 @@ const WARP=d=>typeof d.t==='number';
 let W=0,H=0,M=1,src=null,blr=null,orig=null,out=null,S=null,sel='waist',cat='body',showOrig=false,fit=1,sample=true;
 const Z={z:1,px:0,py:0};
 
-let AUTO=null,detTok=0,autoMsg='',amT=0;
+let FM=null,AUTO=null,detTok=0,autoMsg='',amT=0;
 function home(d){const a=AUTO&&AUTO[d.id],h={v:0,pts:(a?a.pts:d.pts).map(p=>p.slice()),r:a?a.r:d.r};if(a&&a.a)h.a=a.a;if(d.cols)h.c=0;return h;}
 function defaults(){const t={};TOOLS.forEach(d=>{if(d.pts)t[d.id]=home(d);});return{lock:true,flock:true,smooth:0,bsize:10,fsize:120,spots:[],pushes:[],t,col:{br:0,ct:0,sat:0,warm:0,sharp:0,vig:0},filter:{id:null,v:80},crop:{ar:0,x:.5,y:.5,s:1}};}
 
@@ -345,7 +359,7 @@ let FULL=null;
 function setImage(id,isSample,full){
  FULL=full||{id,w:id.width,h:id.height};
  W=id.width;H=id.height;M=Math.min(W,H);src=id.data;orig=id;blr=boxBlur(src,W,H,Math.max(2,Math.round(M/170)));
- cv.width=W;cv.height=H;out=ctx.createImageData(W,H);AUTO=null;detTok++;autoMsg='';S=defaults();F=null;sample=isSample;$('tag').hidden=!isSample;
+ cv.width=W;cv.height=H;out=ctx.createImageData(W,H);AUTO=null;FM=null;detTok++;autoMsg='';S=defaults();F=null;sample=isSample;$('tag').hidden=!isSample;
  if(isSample){Object.assign(S,{smooth:50});S.t.eyes.v=30;S.t.nose.v=35;S.t.lips.v=25;S.t.waist.v=40;}
  hist=[];hi=-1;commit();Z.z=1;Z.px=Z.py=0;layout();render();renderTools();renderPanel();
 }
@@ -417,15 +431,84 @@ function render(tg,force){
  (tg||ctx).putImageData(out,0,0);
 }
 const hex=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
-function makeup(o){for(const d of TOOLS){if(d.t!=='mk')continue;const st=S.t[d.id];if(!st.v)continue;const s2=st.v/100,[tr,tg,tb]=hex(d.cols[st.c||0][1]),lt=Math.max(30,.299*tr+.587*tg+.114*tb);
- for(const p of st.pts){const cx=p[0]*W,cy=p[1]*H,rx=st.r*M*d.ax,ry=st.r*M*d.ay,a=st.a||0,ca=Math.cos(a),sa=Math.sin(a),rq=Math.max(rx,ry);
-  const x0=Math.max(0,cx-rq|0),x1=Math.min(W-1,cx+rq|0),y0=Math.max(0,cy-rq|0),y1=Math.min(H-1,cy+rq|0);
-  let ref=null;if(d.bl==='lip'){let n=0,ar=0,ag=0,ab=0;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const lx=(x-cx)*ca+(y-cy)*sa,ly=-(x-cx)*sa+(y-cy)*ca;if((lx/rx)**2+(ly/ry)**2>.3)continue;const k=(y*W+x)*4,L=o[k]+o[k+1]+o[k+2];if(L>600)continue;ar+=o[k];ag+=o[k+1];ab+=o[k+2];n++;}if(n)ref=[ar/n,ag/n,ab/n];}
-  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const lx=(x-cx)*ca+(y-cy)*sa,ly=-(x-cx)*sa+(y-cy)*ca,d2=(lx/rx)**2+(ly/ry)**2;if(d2>=1)continue;const k=(y*W+x)*4,r=o[k],g=o[k+1],b=o[k+2];
-   if(d.bl==='lip'){const q=1-d2;let wt=q*q*(3-2*q);if(ref){const dc=Math.hypot(r-ref[0],g-ref[1],b-ref[2]),z=clamp(1-(dc-22)/42,0,1);wt*=z*z*(3-2*z);}
-    const L=.299*r+.587*g+.114*b,m=clamp(L/(ref?Math.max(20,.299*ref[0]+.587*ref[1]+.114*ref[2]):lt),.4,1.5),a2=wt*s2*.8;o[k]=r+(tr*m-r)*a2;o[k+1]=g+(tg*m-g)*a2;o[k+2]=b+(tb*m-b)*a2;}
-   else{const q=1-d2,wt=q*q*(3-2*q)*s2*.7,ov=(c,t)=>{c/=255;t/=255;return(c<.5?2*c*t:1-2*(1-c)*(1-t))*255;};
-    o[k]=r+(ov(r,tr)-r)*wt;o[k+1]=g+(ov(g,tg)-g)*wt;o[k+2]=b+(ov(b,tb)-b)*wt;}}}}}
+/* makeup: shapes follow the face outline found automatically; the ring moves and sizes them */
+const LIPO=[61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185],LIPI=[78,95,88,178,87,14,317,402,318,324,308,415,310,311,312,13,82,81,80,191];
+const EYE=[{up:[33,246,161,160,159,158,157,173,133],lo:[33,7,163,144,145,153,154,155,133],br:[70,63,105,66,107],bl:[46,53,52,65,55],ir:468},
+ {up:[263,466,388,387,386,385,384,398,362],lo:[263,249,390,373,374,380,381,382,362],br:[300,293,334,296,336],bl:[276,283,282,295,285],ir:473}];
+const RC=document.createElement('canvas'),RX=RC.getContext('2d',{willReadFrequently:true}),MKC={};
+const dst=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),lrp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+function mapper(id,j){const a=AUTO&&AUTO[id],st=S.t[id];if(!FM||!a||!a.pts[j]||!st.pts[j])return null;const p=st.pts[j],q=a.pts[j],k=st.r/a.r;
+ return i=>[(p[0]+(FM[i][0]-q[0])*k)*W,(p[1]+(FM[i][1]-q[1])*k)*H];}
+function resample(pts,n){const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+dst(pts[i-1],pts[i]));const T=L[L.length-1]||1,o=[];let j=1;
+ for(let k=0;k<n;k++){const u=k/(n-1)*T;while(j<pts.length-1&&L[j]<u)j++;const t=(u-L[j-1])/((L[j]-L[j-1])||1);o.push(lrp(pts[j-1],pts[j],clamp(t,0,1)));}return o;}
+function curve(c,pts,closed){const n=pts.length;if(n<3){c.moveTo(pts[0][0],pts[0][1]);for(const p of pts)c.lineTo(p[0],p[1]);return;}
+ if(closed){const m=lrp(pts[n-1],pts[0],.5);c.moveTo(m[0],m[1]);for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n],m2=lrp(a,b,.5);c.quadraticCurveTo(a[0],a[1],m2[0],m2[1]);}c.closePath();}
+ else{c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<n-1;i++){const m2=lrp(pts[i],pts[i+1],.5);c.quadraticCurveTo(pts[i][0],pts[i][1],m2[0],m2[1]);}c.lineTo(pts[n-1][0],pts[n-1][1]);}}
+function featherA(a,w,h,r){if(r<1)return;const t=new Float32Array(a.length),d=2*r+1;
+ for(let pass=0;pass<2;pass++){for(let y=0;y<h;y++){const o=y*w;let sm=0;for(let x=-r;x<=r;x++)sm+=a[o+clamp(x,0,w-1)];for(let x=0;x<w;x++){t[o+x]=sm/d;sm+=a[o+Math.min(w-1,x+r+1)]-a[o+Math.max(0,x-r)];}}
+  for(let x=0;x<w;x++){let sm=0;for(let y=-r;y<=r;y++)sm+=t[clamp(y,0,h-1)*w+x];for(let y=0;y<h;y++){a[y*w+x]=sm/d;sm+=t[Math.min(h-1,y+r+1)*w+x]-t[Math.max(0,y-r)*w+x];}}}}
+// draw a shape with the canvas (smooth edges for free) and read it back as a soft mask
+function raster(pts,pad,fe,draw){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of pts){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);}
+ const r=Math.max(0,Math.round(fe));x0=Math.max(0,Math.floor(x0-pad-2*r));y0=Math.max(0,Math.floor(y0-pad-2*r));x1=Math.min(W,Math.ceil(x1+pad+2*r));y1=Math.min(H,Math.ceil(y1+pad+2*r));
+ const w=x1-x0,h=y1-y0;if(w<2||h<2)return null;RC.width=w;RC.height=h;RX.clearRect(0,0,w,h);RX.save();RX.translate(-x0,-y0);draw(RX);RX.restore();
+ const d=RX.getImageData(0,0,w,h).data,a=new Float32Array(w*h);for(let i=0;i<a.length;i++)a[i]=d[i*4+3]/255;featherA(a,w,h,r);return{x0,y0,w,h,a};}
+function ellipseMask(d,st,j,soft){const p=st.pts[j],cx=p[0]*W,cy=p[1]*H,rx=st.r*M*d.ax,ry=st.r*M*d.ay,rm=Math.max(rx,ry);
+ return raster([[cx-rm,cy-rm],[cx+rm,cy+rm]],0,0,c=>{c.translate(cx,cy);c.rotate(st.a||0);c.scale(rx/rm,ry/rm);const g=c.createRadialGradient(0,0,0,0,0,rm);
+  if(soft){g.addColorStop(0,'#000');g.addColorStop(.45,'rgba(0,0,0,.7)');g.addColorStop(.75,'rgba(0,0,0,.25)');g.addColorStop(1,'rgba(0,0,0,0)');}else{g.addColorStop(0,'#000');g.addColorStop(.7,'rgba(0,0,0,.85)');g.addColorStop(1,'rgba(0,0,0,0)');}
+  c.fillStyle=g;c.beginPath();c.arc(0,0,rm,0,6.2832);c.fill();});}
+function lidSide(m,E){const up=E.up.map(m),lo=E.lo.map(m),c=[0,0];for(const p of up.concat(lo)){c[0]+=p[0];c[1]+=p[1];}c[0]/=up.length+lo.length;c[1]/=up.length+lo.length;
+ const ew=dst(up[0],up[up.length-1]);return{up,lo,c,ew,eye:up.concat(lo.slice(1,-1).reverse())};}
+function buildMasks(d,st){const o=st.c||0,opt=d.cols[o][2]||{},out=[];
+ for(let j=0;j<st.pts.length;j++){const m=mapper(d.id,j);let mk=null;const E=EYE[j];
+  if(d.bl==='lip'){if(!m){out.push({m:ellipseMask(d,st,j,false)});continue;}const ol=LIPO.map(m),il=LIPI.map(m),mw=dst(m(61),m(291));
+   mk=raster(ol,2,mw*.022,c=>{c.fillStyle='#000';c.beginPath();curve(c,ol,true);c.fill();c.globalCompositeOperation='destination-out';c.beginPath();curve(c,il,true);c.fill();});}
+  else if(d.bl==='soft'&&d.id==='blush'){out.push({m:ellipseMask(d,st,j,true)});continue;}
+  else if(d.bl==='soft'){if(!m){out.push({m:ellipseMask(d,st,j,true)});continue;}const L=lidSide(m,E),up=resample(L.up,12),br=resample(E.bl.map(m),12);
+   const tops=f=>up.map((p,i)=>lrp(p,br[i],f));
+   mk=raster(up.concat(tops(.75)),2,L.ew*.07,c=>{c.fillStyle='#000';for(const f of [.3,.45,.6,.75]){c.globalAlpha=.32;c.beginPath();curve(c,up.concat(tops(f).reverse()),true);c.fill();}
+    c.globalAlpha=1;c.globalCompositeOperation='destination-out';c.beginPath();curve(c,L.eye,true);c.fill();});}
+  else if(!m){out.push(null);continue;}
+  else if(d.bl==='brow'){let pl=E.bl.map(m).concat(E.br.map(m).reverse());if(opt.th){const cy=pl.reduce((a,p)=>a+p[1],0)/pl.length;pl=pl.map(p=>[p[0],cy+(p[1]-cy)*(1+opt.th)]);}
+   const bh=dst(m(E.br[2]),m(E.bl[2]));mk=raster(pl,2,bh*.14,c=>{c.fillStyle='#000';c.beginPath();curve(c,pl,true);c.fill();});}
+  else if(d.bl==='lash'||d.bl==='liner'){const L=lidSide(m,E),ew=L.ew,ln=resample(L.up,40),nrm=i=>{const a=ln[Math.max(0,i-1)],b=ln[Math.min(ln.length-1,i+1)];let nx=b[1]-a[1],ny=a[0]-b[0];const l=Math.hypot(nx,ny)||1;nx/=l;ny/=l;
+    const p=ln[i];if((p[0]-L.c[0])*nx+(p[1]-L.c[1])*ny<0){nx=-nx;ny=-ny;}return[nx,ny];},out0=[ln[0][0]-ln[1][0],ln[0][1]-ln[1][1]],ol=Math.hypot(...out0)||1;
+   if(d.bl==='lash'){const len=opt.len*ew,n=opt.n;
+    mk=raster(L.up,len*1.3,0,c=>{c.strokeStyle='#000';c.lineCap='round';c.lineJoin='round';c.lineWidth=Math.max(1,ew*.022);c.beginPath();curve(c,ln,false);c.stroke();
+     const rnd=k=>((Math.sin(k*12.9898+st.c*7.1)*43758.5453)%1+1)%1;c.fillStyle='#000';
+     for(let k=0;k<n;k++){const t=clamp((k+.5)/n+(rnd(k)-.5)*.6/n,0,1),i=Math.round(t*(ln.length-1)),p=ln[i],[nx,ny]=nrm(i),prof=.35+.65*Math.sin(Math.PI*clamp(.08+t*.92,0,1)),l=len*prof*(.75+.45*rnd(k+99)),
+      ox=out0[0]/ol,oy=out0[1]/ol,tilt=.75*(1-t)-.1+(rnd(k+7)-.5)*.25,dx=nx+ox*tilt,dy=ny+oy*tilt,dl=Math.hypot(dx,dy),ux=dx/dl,uy=dy/dl,cu=opt.curl,
+      ctl=[p[0]+ux*l*.55,p[1]+uy*l*.55],tip=[p[0]+ux*l+ox*l*.18*cu*(1-t),p[1]+uy*l-l*.22*cu],w0=Math.max(.9,opt.w*ew*(.7+.5*prof)),L2=[],R2=[];
+      for(let m2=0;m2<=6;m2++){const u=m2/6,iu=1-u,bx=iu*iu*p[0]+2*iu*u*ctl[0]+u*u*tip[0],by=iu*iu*p[1]+2*iu*u*ctl[1]+u*u*tip[1],tx=2*iu*(ctl[0]-p[0])+2*u*(tip[0]-ctl[0]),ty=2*iu*(ctl[1]-p[1])+2*u*(tip[1]-ctl[1]),tl=Math.hypot(tx,ty)||1,hw=w0/2*Math.pow(1-u,.85);
+       L2.push([bx-ty/tl*hw,by+tx/tl*hw]);R2.push([bx+ty/tl*hw,by-tx/tl*hw]);}
+      const sh=L2.concat(R2.reverse());c.globalAlpha=.75+.25*rnd(k+3);c.beginPath();c.moveTo(sh[0][0],sh[0][1]);for(const q of sh)c.lineTo(q[0],q[1]);c.closePath();c.fill();}
+     c.globalAlpha=1;
+     if(opt.lower){const lo=resample(L.lo,40),ox=out0[0]/ol,oy=out0[1]/ol;for(let k=5;k<36;k++){const t=k/39,p=lo[k],q=lo[k-1],r2=lo[k+1];let nx=r2[1]-q[1],ny=q[0]-r2[0];const nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;if((p[0]-L.c[0])*nx+(p[1]-L.c[1])*ny<0){nx=-nx;ny=-ny;}
+      const tl=.6*(1-t),dx=nx+ox*tl,dy=ny+oy*tl,dl=Math.hypot(dx,dy),ll=len*.3*(.45+.55*Math.sin(Math.PI*(1-t)*.9))*(.7+.5*rnd(k+50)),hw=Math.max(.45,opt.w*ew*.32),tip=[p[0]+dx/dl*ll,p[1]+dy/dl*ll];
+      c.globalAlpha=.55+.3*rnd(k+60);c.beginPath();c.moveTo(p[0]-dy/dl*hw,p[1]+dx/dl*hw);c.lineTo(tip[0],tip[1]);c.lineTo(p[0]+dy/dl*hw,p[1]-dx/dl*hw);c.closePath();c.fill();}c.globalAlpha=1;}});}
+   else{const th=t=>opt.w*ew*(1-.7*t),stop=Math.round(ln.length*.88),edge=[],base=[];for(let i=0;i<stop;i++){const t=i/(ln.length-1),[nx,ny]=nrm(i),p=ln[i];edge.push([p[0]+nx*th(t),p[1]+ny*th(t)]);base.push(p);}
+    const [nx0,ny0]=nrm(0),ox=out0[0]/ol,oy=out0[1]/ol,wl=opt.wing*ew,tip=[ln[0][0]+(ox*.8+nx0*.6)*wl,ln[0][1]+(oy*.8+ny0*.6)*wl],shape=(wl>1?[tip]:[]).concat(edge,base.reverse());
+    mk=raster(shape,2,ew*.006,c=>{c.fillStyle='#000';c.beginPath();c.moveTo(shape[0][0],shape[0][1]);for(const p of shape)c.lineTo(p[0],p[1]);c.closePath();c.fill();c.lineWidth=Math.max(.8,ew*.012);c.strokeStyle='#000';c.lineJoin='round';c.stroke();});}}
+  else if(d.bl==='lens'){if(FM.length<478){out.push(null);continue;}const L=lidSide(m,E),ce=m(E.ir),Rr=[1,2,3,4].reduce((a,i)=>a+dst(ce,m(E.ir+i)),0)/4;
+   mk=raster([[ce[0]-Rr,ce[1]-Rr],[ce[0]+Rr,ce[1]+Rr]],2,Rr*.05,c=>{c.beginPath();curve(c,L.eye,true);c.clip();c.fillStyle='#000';c.beginPath();c.arc(ce[0],ce[1],Rr*1.02,0,6.2832);c.fill();});
+   if(mk){mk.cx=ce[0];mk.cy=ce[1];mk.R=Rr;}}
+  out.push(mk?{m:mk}:null);}
+ return out;}
+function makeup(o){for(const d of TOOLS){if(d.t!=='mk')continue;const st=S.t[d.id];if(!st.v)continue;if(d.fm&&!FM)continue;
+ const key=JSON.stringify([st.pts,st.r,st.a||0,st.c||0,W,H,!!FM,AUTO&&AUTO[d.id]&&AUTO[d.id].r]);let C=MKC[d.id];if(!C||C.k!==key)C=MKC[d.id]={k:key,ms:buildMasks(d,st)};
+ const s2=st.v/100,[tr,tg,tb]=hex(d.cols[st.c||0][1]),YT=.299*tr+.587*tg+.114*tb,cbT=tb-YT,crT=tr-YT;
+ for(const e of C.ms){if(!e||!e.m)continue;const mk=e.m,{x0,y0,w,h,a}=mk;
+  let Ym=0;if(d.bl==='lip'){let n=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const wa=a[y*w+x];if(wa<.5)continue;const k=((y0+y)*W+x0+x)*4;Ym+=(.299*o[k]+.587*o[k+1]+.114*o[k+2])*wa;n+=wa;}Ym=n?Ym/n:120;}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let wa=a[y*w+x];if(wa<.003)continue;const k=((y0+y)*W+x0+x)*4,r=o[k],g=o[k+1],b=o[k+2],Y=.299*r+.587*g+.114*b;let nr,ng,nb;
+   if(d.bl==='lip'){// keep the lips' own light and texture, change the colour underneath
+    let Y2=Y+(YT-Ym)*.85;const hl=clamp((Y-Ym-14)/45,0,1);Y2+=(Y-Y2)*hl*.55;const kk=clamp(Y2/Math.max(25,YT),.35,1.12),cb=cbT*kk,cr=crT*kk;
+    nr=Y2+cr;nb=Y2+cb;ng=(Y2-.299*nr-.114*nb)/.587;wa*=s2*.92;}
+   else if(d.bl==='lens'){const rr=Math.hypot(x0+x-mk.cx,y0+y-mk.cy)/mk.R;wa*=clamp((rr-.27)/.17,0,1)*(1-clamp((Y-185)/45,0,1));let Y2=Y*.62+YT*.42;if(rr>.84)Y2*=.82;
+    const kk=clamp(Y2/Math.max(25,YT),.3,1.4);nr=Y2+crT*kk;nb=Y2+cbT*kk;ng=(Y2-.299*nr-.114*nb)/.587;wa*=s2*.85;}
+   else if(d.bl==='brow'){const f=clamp(Y/170,.55,1.05);nr=Math.min(r,tr*f*1.15);ng=Math.min(g,tg*f*1.15);nb=Math.min(b,tb*f*1.15);wa*=s2*.85;}
+   else if(d.bl==='lash'||d.bl==='liner'){nr=tr;ng=tg;nb=tb;wa*=Math.min(1,s2*1.15);}
+   else if(d.id==='blush'){nr=r*(.62+.38*tr/255);ng=g*(.62+.38*tg/255);nb=b*(.62+.38*tb/255);nr+=(tr-nr)*.12;ng+=(tg-ng)*.12;nb+=(tb-nb)*.12;wa*=s2*.55;}
+   else{nr=r*tr/205;ng=g*tg/205;nb=b*tb/205;nr+=(tr-nr)*.3;ng+=(tg-ng)*.3;nb+=(tb-nb)*.3;wa*=Math.min(1,s2*.95);}
+   o[k]=r+(nr-r)*wa;o[k+1]=g+(ng-g)*wa;o[k+2]=b+(nb-b)*wa;}}}}
 function bgBlur(o){const st=S.t.bgblur;if(!st.v)return;const d=TD.bgblur,rad=Math.max(1,Math.round(M*.022*st.v/100)),bb=boxBlur(o,W,H,rad),p=st.pts[0],cx=p[0]*W,cy=p[1]*H,rx=st.r*M*d.ax,ry=st.r*M*d.ay,a=st.a||0,ca=Math.cos(a),sa=Math.sin(a),fe=.35;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const lx=(x-cx)*ca+(y-cy)*sa,ly=-(x-cx)*sa+(y-cy)*ca,dd=Math.sqrt((lx/rx)**2+(ly/ry)**2);if(dd<=1)continue;let t=clamp((dd-1)/fe,0,1);t=t*t*(3-2*t);const k=(y*W+x)*4;
   o[k]+=(bb[k]-o[k])*t;o[k+1]+=(bb[k+1]-o[k+1])*t;o[k+2]+=(bb[k+2]-o[k+2])*t;}}
@@ -493,7 +576,7 @@ async function autoFind(){const tok=++detTok;flash('Yüz ve vücut aranıyor…'
    if(f&&ok(0)&&ok(9)&&ok(10)&&ok(2)&&ok(5)){const md=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2}),dd=(a,b)=>Math.hypot((a.x-b.x)*W,(a.y-b.y)*H),
     pm=md(q[9],q[10]),pc=md(q[0],pm),pe=md(q[2],q[5]),mm=md(f[13],f[14]),mc=md(f[1],mm),me=md(md(f[33],f[133]),md(f[362],f[263])),
     s=clamp(dd(pe,pm)/Math.max(dd(me,mm),1),.75,1.5);f=f.map(p=>({x:pc.x+(p.x-mc.x)*s,y:pc.y+(p.y-mc.y)*s}));}}}catch(e){}}
- if(tok!==detTok)return;const A=place(f,q),ids=Object.keys(A);
+ if(tok!==detTok)return;FM=f&&f.length>=468?f.map(p=>[p.x,p.y]):null;const A=place(f,q),ids=Object.keys(A);
  if(!ids.length){flash('Yüz bulunamadı: halkaları elle yerleştir',3500);return;}
  AUTO=A;for(const id of ids){const st=S.t[id];if(st&&!st.v&&!st.touched){const h=home(TD[id]);h.c=st.c;S.t[id]=h;}}
  if(hi<=0){hist=[];hi=-1;}commit();drawOv();req();
@@ -515,6 +598,10 @@ function place(f,q){const A={},nr=v=>clamp(v/M,.004,.45),px=(a,b)=>Math.hypot((a
   A.slim={pts:[pt(mid(P(10),P(152)))],r:nr(.56*fh/1.05),a:roll};
   A.blush={pts:[pt(P(50)),pt(P(280))],r:nr(.12*fw/1.1),a:roll};
   A.eyeshadow={pts:[pt(up(P(159),.14*ew)),pt(up(P(386),.14*ew))],r:nr(.58*ew/1.35),a:roll};
+  const bw=(px(P(70),P(107))+px(P(300),P(336)))/2;
+  A.brow={pts:[pt(mid(P(105),P(52))),pt(mid(P(334),P(282)))],r:nr(.55*bw/1.3),a:roll};
+  A.lash={pts:[pt(P(159)),pt(P(386))],r:nr(.62*ew/1.3),a:roll};A.liner={pts:[pt(P(159)),pt(P(386))],r:nr(.62*ew/1.3),a:roll};
+  if(f.length>=478)A.lens={pts:[pt(P(468)),pt(P(473))],r:nr(1.15*(px(P(468),P(469))+px(P(473),P(474)))/2),a:0};
   A.bgblur={pts:[pt(up(mid(P(10),P(152)),-1.6*fh))],r:clamp(fh*2.9/1.08/M,.05,.95),a:0};}
  const V=i=>q&&q[i]&&(q[i].visibility==null||q[i].visibility>.5);
  if(V(11)&&V(12)&&V(23)&&V(24)){const sR=q[12],sL=q[11],hR=q[24],hL=q[23],sm=mid(sR,sL),hm=mid(hR,hL),sw=px(sR,sL),hw=px(hR,hL),ba=ang(hR,hL);
@@ -549,7 +636,7 @@ function val(d){const t=d.t;return t==='free'?S.fsize:t==='smooth'?S.smooth:t===
 function fill(){const mn=+sl.min,mx=+sl.max,p=(sl.value-mn)/(mx-mn)*100,z=mn<0?50:0;sl.style.setProperty('--a',Math.min(p,z)+'%');sl.style.setProperty('--b',Math.max(p,z)+'%');}
 function showVal(d){const v=val(d),t=d.t;$('tval').textContent=t==='spot'||t==='free'?v+' px fırça':t==='crop'?(d.ar?'%'+v:'Tam boy'):v>0&&rng(d)[0]<0?'+'+v:String(v);}
 function renderPanel(){
- const d=TD[sel],[mn,mx]=rng(d);$('tname').textContent=d.n;
+ const d=TD[sel],[mn,mx]=rng(d);$('tname').textContent=d.n+(d.cols?' · '+d.cols[S.t[d.id].c||0][0]:'');
  sl.min=mn;sl.max=mx;sl.value=val(d);sl.disabled=d.t==='crop'&&!d.ar;$('slw').classList.toggle('bi',mn<0);fill();showVal(d);
  $('treset').textContent=d.t==='spot'?'Lekeleri temizle':d.t==='free'?'Çekmeleri temizle':d.t==='filt'?'Filtreyi kaldır':d.t==='crop'?'Kırpmayı kaldır':'Sıfırla';
  const fp=d.id==='push',on=fp?S.flock:S.lock;$('focus').hidden=!d.pts||d.t==='band';$('lockrow').hidden=!(WARP(d)||fp);swatches(d);$('lock').checked=on;
@@ -557,7 +644,7 @@ function renderPanel(){
  hint();
 }
 function swatches(d){const el=$('sws');if(!d.cols){el.hidden=true;el.innerHTML='';return;}const ci=S.t[d.id].c||0;el.hidden=false;
- el.innerHTML=d.cols.map(([n,c],i)=>`<button style="background:${c}" data-ci="${i}" aria-pressed="${i===ci}" title="${n}" aria-label="${n}"></button>`).join('');}
+ el.innerHTML=d.cols.map(([n,c,o],i)=>o&&o.ic?`<button class="st" data-ci="${i}" aria-pressed="${i===ci}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" style="color:${c}"><path d="${o.ic}"/></svg></button>`:`<button style="background:${c}" data-ci="${i}" aria-pressed="${i===ci}" title="${n}" aria-label="${n}"></button>`).join('');}
 $('sws').onclick=e=>{const b=e.target.closest('[data-ci]');if(!b)return;const d=TD[sel],st=S.t[d.id];st.c=+b.dataset.ci;if(!st.v)st.v=60;commit();renderTools();renderPanel();req();};
 function rotp(cx,cy,a,lx,ly){const c=Math.cos(a),s=Math.sin(a);return[cx+lx*c-ly*s,cy+lx*s+ly*c];}
 function lc(m,p,a){const dx=m.x-p[0]*W,dy=m.y-p[1]*H,c=Math.cos(a),s=Math.sin(a);return[dx*c+dy*s,-dx*s+dy*c];}
@@ -565,7 +652,7 @@ function hpos(d,st,p,u){const a=st.a||0,cx=p[0]*W,cy=p[1]*H,rx=st.r*M*d.ax,ry=st
 const canRot=d=>d.ax!==d.ay;
 let small=false;
 function flash(t,ms){autoMsg=t;hint();clearTimeout(amT);if(ms)amT=setTimeout(()=>{autoMsg='';hint();},ms);}
-function hint(){const h=$('hint');h.classList.toggle('orig',showOrig);h.textContent=showOrig?'Orijinal fotoğraf':autoMsg?autoMsg:small?'Kişi uzakta: büyüteçle halkaya yakınlaştır, kenar tutamacından küçült':TD[sel].h;}
+function hint(){const h=$('hint');h.classList.toggle('orig',showOrig);h.textContent=showOrig?'Orijinal fotoğraf':autoMsg?autoMsg:TD[sel].fm&&!FM?'Bu özellik için yüz bulunmalı: yüzün net göründüğü bir fotoğraf seç':small?'Kişi uzakta: büyüteçle halkaya yakınlaştır, kenar tutamacından küçült':TD[sel].h;}
 $('tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;cat=b.dataset.c;sel=TOOLS.find(d=>d.c===cat).id;renderTools();renderPanel();drawOv();};
 $('tools').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;sel=b.dataset.id;const d=TD[sel];
  if(d.t==='filt'&&S.filter.id!==d.id){S.filter={id:d.id,v:S.filter.v||80};commit();req();}
