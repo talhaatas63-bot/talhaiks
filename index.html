@@ -272,8 +272,6 @@ const cv=$('cv'),ctx=cv.getContext('2d',{willReadFrequently:true}),ov=$('ov'),vi
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const I={
  beard:'<path d="M5 8v2q0 9 7 11 7-2 7-11V8"/><path d="M9 14q3-2 6 0"/>',
- bcol:'<path d="M5 8v2q0 9 7 11 7-2 7-11V8"/><circle cx="12" cy="4" r="2"/>',
- hcol:'<path d="M5 15q-1-11 7-11t7 11"/><path d="M5 15q2 3 1 6M19 15q-2 3-1 6"/><path d="M9 7q2 3 6 3"/>',
  hvol:'<path d="M6 15q-1-9 6-9t6 9"/><path d="M3 15q-1-13 9-13t9 13" stroke-dasharray="2 2.5"/>',
  hline:'<path d="M4 9q8-6 16 0"/><path d="M12 11v8M9 16l3 3 3-3"/>',
  eyebag:'<path d="M3 9q9-7 18 0-9 7-18 0z"/><circle cx="12" cy="9" r="2"/><path d="M6 15q6 3 12 0" stroke-dasharray="2 2"/>',
@@ -346,10 +344,6 @@ const TOOLS=[
  {id:'tone',c:'skin',n:'Ten tonu',t:'ax',fm:1,bi:1,ic:'tone',h:'Sağa çek: cilt bronzlaşır. Sola çek: cilt aydınlanır'},
  {id:'beard',c:'hair',n:'Sakal',t:'ax',fm:1,ic:'beard',h:'Sakal yüze kendiliğinden yerleşir: modelini aşağıdan seç, yoğunluğunu kaydırıcıyla ayarla',
   cols:[['Kirli sakal','#3a2c24',{st:'stubble',ic:'M6 9q0 9 6 11 6-2 6-11M8.5 13h.01M11 15.5h.01M13.5 14h.01M15.5 12.5h.01M10 18h.01M13.5 18.5h.01'}],['Kısa sakal','#3a2c24',{st:'short',ic:'M6 9q0 9 6 11 6-2 6-11M9 14q3-2 6 0'}],['Dolgun sakal','#3a2c24',{st:'full',ic:'M5 8q0 13 7 14 7-1 7-14M9 13q3-2 6 0'}],['Keçi sakal','#3a2c24',{st:'goatee',ic:'M7 12q5-3 10 0M10 15q2 1 4 0M10 16q0 5 2 6 2-1 2-6'}],['Bıyık','#3a2c24',{st:'must',ic:'M4 13q4-5 8-1 4-4 8 1'}],['Sakalı doldur','#3a2c24',{st:'fill',ic:'M6 9q0 9 6 11 6-2 6-11M9 12v5M12 13v6M15 12v5'}]]},
- {id:'bcol',c:'hair',n:'Sakal rengi',t:'ax',fm:1,ic:'bcol',h:'Sakalın rengini seç: hem kendi sakalın hem çizilen sakal bu renge döner',
-  cols:[['Siyah','#17130f'],['Koyu kahve','#33231a'],['Kahve','#563a27'],['Kumral','#7d5b3d'],['Kızıl','#8f4a27'],['Kır','#9d9893']]},
- {id:'hcol',c:'hair',n:'Saç rengi',t:'ax',fm:1,hair:1,ic:'hcol',h:'Saç kendiliğinden bulunur: rengini aşağıdan seç',
-  cols:[['Siyah','#16120f'],['Koyu kahve','#3b2619'],['Kahve','#5e3c26'],['Kumral','#8a6440'],['Bal köpüğü','#b0875a'],['Kızıl','#8a4a2e'],['Platin','#d9cdb5'],['Kır','#a8a29b']]},
  {id:'hvol',c:'hair',n:'Saç dolgunluğu',t:'ax',fm:1,hair:1,ic:'hvol',h:'Saç dışa doğru dolgunlaşır, yüz yerinde kalır'},
  {id:'hline',c:'hair',n:'Saç çizgisi',t:'ax',fm:1,ic:'hline',h:'Alnın üstündeki saç çizgisi aşağı iner, alın kısalır'},
  {id:'push',c:'free',n:'Serbest çekme',t:'free',ic:'push',h:'Basılı tut ve sürükle: görüntü çektiğin yöne uzar. Her dokunuş sınırlı çeker, daha fazlası için yeniden dokun'},
@@ -596,7 +590,7 @@ function beardMask(sty,seed){const k=JSON.stringify([sty,seed,W,H]),hit=BMC.get(
  // the light and shadow of a thick beard is fixed: worked out once here, not on every frame
  let vf=null;if(sty!=='stubble'&&sty!=='fill'){vf=new Float32Array(B.w*B.h);const chinY=dot2(P(152),dn);for(let y=0;y<B.h;y++)for(let x=0;x<B.w;x++){const i=y*B.w+x;if(den[i]<.003&&st.a[i]<.003)continue;const q=[B.x0+x,B.y0+y],cl=vnoise(q[0],q[1],.022*fw,seed+3),bl=clamp((dot2(q,dn)-chinY+.02*fh)/(.09*fh),0,1);vf[i]=(.8+.4*cl)*(1-.3*bl);}}
  const m={B,reg:den,a:st.a,g:st.g,base:o.base,vf};if(BMC.size>7)BMC.delete(BMC.keys().next().value);BMC.set(k,{fm:FM,src,m});return m;}
-function beardColour(){const bc=S.t.bcol;if(bc&&bc.v>0)return hex(TD.bcol.cols[bc.c||0][1]);
+function beardColour(){
  const pts=EYE.flatMap(E=>E.br.concat(E.bl)).map(FP),d=sampleDark(pts,2,.3);if(!d)return[42,33,28];
  const Y=d[3],k=Math.min(1,62/Math.max(1,Y));return[d[0]*k,d[1]*k,d[2]*k];}
 // how bright the face's skin is: the cheeks under the eyes
@@ -645,41 +639,19 @@ function needHair(){if(HM||HMS||!FM||!src)return;HMS=1;const F=fframe(),side=F.f
 function hmAt(xn,yn){if(!HM)return 0;const u=(xn-HM.x0)/HM.sw*HM.w-.5,v=(yn-HM.y0)/HM.sh*HM.h-.5;if(u<0||v<0||u>HM.w-1||v>HM.h-1)return 0;
  const x0=u|0,y0=v|0,fx=u-x0,fy=v-y0,x1=Math.min(HM.w-1,x0+1),y1=Math.min(HM.h-1,y0+1),a=HM.a,w=HM.w;
  return a[y0*w+x0]*(1-fx)*(1-fy)+a[y0*w+x1]*fx*(1-fy)+a[y1*w+x0]*(1-fx)*fy+a[y1*w+x1]*fx*fy;}
-let HMC=null;
-function hairMap(){if(!HM)return null;const k=JSON.stringify([W,H,HM.id]);if(HMC&&HMC.k===k&&HMC.fm===FM)return HMC.m;
- const F=fframe(),m=new Float32Array(W*H),x0=Math.max(0,Math.floor(HM.x0*W)),y0=Math.max(0,Math.floor(HM.y0*H)),x1=Math.min(W,Math.ceil((HM.x0+HM.sw)*W)),y1=Math.min(H,Math.ceil((HM.y0+HM.sh)*H));
- const raw=new Float32Array(W*H);for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const r=hmAt((x+.5)/W,(y+.5)/H);raw[y*W+x]=r;m[y*W+x]=smooth01(.3,.72,r);}
- // inside the face only very sure hair counts (a fringe), so brows and forehead stay as they are
- const face=rbox({x0:0,y0:0,w:W,h:H},c=>{c.fillStyle='#000';poly(c,[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109].map(i=>{const p=FP(i);return lrp(F.mid,p,.94);}));c.fill();},F.fw*.02);
- const sk=skinMap();for(let i=0;i<m.length;i++){m[i]*=1-face.a[i]*(1-smooth01(.8,.97,raw[i]));if(m[i])m[i]*=1-sk[i]*(1-smooth01(.88,.99,raw[i]))*.9;}
- let bx0=W,by0=H,bx1=-1,by1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(m[y*W+x]>.004){if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y;}
- m.box=bx1<0?{x0:0,y0:0,w:0,h:0}:{x0:bx0,y0:by0,w:bx1-bx0+1,h:by1-by0+1};HMC={k,fm:FM,m};return m;}
-// change the colour of hair while keeping its light, shine and texture
-function recolour(E2,m,rgb,s,box){const[tr,tg,tb]=rgb,YT=.299*tr+.587*tg+.114*tb;let Ym=0,n=0;const{x0,y0,w,h}=box;
- for(let y=y0;y<y0+h;y+=2)for(let x=x0;x<x0+w;x+=2){const wa=m(x,y);if(wa<.5)continue;const k=(y*W+x)*4;Ym+=(.299*E2[k]+.587*E2[k+1]+.114*E2[k+2])*wa;n+=wa;}if(n<4)return;Ym/=n;
- const lighter=YT>Ym+25,gam=lighter?.45:1;
- for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){let wa=m(x,y)*s;if(wa<.004)continue;const k=(y*W+x)*4,r=E2[k],g=E2[k+1],b=E2[k+2],Y=.299*r+.587*g+.114*b;
-  let Y2;if(Y<=Ym)Y2=YT*Math.pow(Math.max(.02,Y/Math.max(8,Ym)),gam);else Y2=YT+(Y-Ym)*clamp(.45+.55*YT/Math.max(8,Ym),.45,1)*(YT>Ym?.75:1);
-  Y2=clamp(Y2,0,248);const sat=1-.55*clamp((Y2-YT)/90,0,1),kk=clamp(Y2/Math.max(20,YT),.25,1.05)*sat,cr=(tr-YT)*kk,cb=(tb-YT)*kk,nr=Y2+cr,nb=Y2+cb,ng=(Y2-.299*nr-.114*nb)/.587;
-  E2[k]=r+(nr-r)*wa;E2[k+1]=g+(ng-g)*wa;E2[k+2]=b+(nb-b)*wa;}}
-
 /* --- the photo with all of these applied; reused until one of them changes --- */
 let ES=null;
 let ESP=null;
-function effSrc(){if(!FM||!S.t.beard)return src;const t=S.t,on=t.beard.v||t.bcol.v||t.ueye.v||t.tone.v||(t.hcol.v&&HM);if(!on)return src;
- const key=JSON.stringify([t.beard,t.bcol,t.ueye,t.tone,t.hcol,W,H,HM&&HM.id]);if(ES&&ES.src===src&&ES.key===key&&ES.fm===FM)return ES.d;
+function effSrc(){if(!FM||!S.t.beard)return src;const t=S.t,on=t.beard.v||t.ueye.v||t.tone.v;if(!on)return src;
+ const key=JSON.stringify([t.beard,t.ueye,t.tone,W,H]);if(ES&&ES.src===src&&ES.key===key&&ES.fm===FM)return ES.d;
  let E2=ES&&ES.d&&ES.d.length===src.length&&ES.d!==src?ES.d:null;if(E2)E2.set(src);else E2=new Uint8ClampedArray(src);
  const F=fframe(),sref=skinRef();
  // everything under the beard is kept, so moving the beard slider redraws only the beard
- const pkey=JSON.stringify([t.bcol,t.ueye,t.tone,t.hcol,W,H,HM&&HM.id]);
+ const pkey=JSON.stringify([t.ueye,t.tone,W,H]);
  if(t.beard.v&&ESP&&ESP.src===src&&ESP.fm===FM&&ESP.key===pkey&&ESP.d.length===E2.length)E2.set(ESP.d);
  else{
  if(t.tone.v)skinTone(E2,t.tone.v);
  if(t.ueye.v)underEye(E2,t.ueye.v/100);
- if(t.hcol.v&&HM){const m=hairMap();if(m.box.w)recolour(E2,(x,y)=>m[y*W+x],hex(TD.hcol.cols[t.hcol.c||0][1]),t.hcol.v/100,m.box);}
- if(t.bcol.v){// real beard hairs: everything clearly darker than the cheeks inside the beard area
-  const bm=beardMask('full',1),{B,reg}=bm,Ys=sref[3];
-  recolour(E2,(x,y)=>{const i=(y-B.y0)*B.w+(x-B.x0);if(x<B.x0||y<B.y0||x>=B.x0+B.w||y>=B.y0+B.h)return 0;const k=(y*W+x)*4,Y=.299*src[k]+.587*src[k+1]+.114*src[k+2];return reg[i]*clamp((Ys-Y-14)/40,0,1);},hex(TD.bcol.cols[t.bcol.c||0][1]),t.bcol.v/100,B);}
   if(t.beard.v){if(!ESP||ESP.d.length!==E2.length)ESP={d:new Uint8ClampedArray(E2.length)};ESP.d.set(E2);ESP.key=pkey;ESP.src=src;ESP.fm=FM;}}
  if(t.beard.v){const sty=TD.beard.cols[t.beard.c||0][2].st,bm=beardMask(sty,(t.beard.c||0)+1),{B,reg,a,g}=bm,s=t.beard.v/100,col=beardColour(),Ys=sref[3],sh=sty==='stubble'?[col[0]*.35+92*.65,col[1]*.35+98*.65,col[2]*.35+108*.65]:[col[0]*1.1,col[1]*1.1,col[2]*1.1];
   const VF=bm.vf;
