@@ -283,6 +283,7 @@ const TOOLS=[
 ];
 TOOLS.forEach(d=>{if(d.t==='filt')d.h='Filtreye dokun, yoğunluğunu kaydırıcıyla ayarla';if(d.t==='crop')d.h=d.ar?'Çerçeveyi sürükleyip konumla, kaydırıcıyla boyutunu ayarla':'Kırpma yok: fotoğraf tam hâliyle kaydedilir';});
 const TD={};TOOLS.forEach(d=>TD[d.id]=d);
+['sh','chest','waist','hips','jaw','slim'].forEach(id=>TD[id].bp=1);
 const WARP=d=>typeof d.t==='number';
 
 let W=0,H=0,M=1,src=null,blr=null,orig=null,out=null,S=null,sel='waist',cat='body',showOrig=false,fit=1,sample=true;
@@ -355,17 +356,24 @@ function applySeg(g){if(!F)F=new Float32Array(W*H*2);
  for(let y=by0;y<=by1;y++)C.set(F.subarray((y*W+bx0)*2,(y*W+bx1+1)*2),(y-by0)*bw*2);
  const sF=(qx,qy,o)=>{qx=clamp(qx-bx0,0,bw-1.001);qy=clamp(qy-by0,0,bh-1.001);const ix=qx|0,iy=qy|0,fx=qx-ix,fy=qy-iy,k=(iy*bw+ix)*2,k2=k+bw*2;return C[k+o]*(1-fx)*(1-fy)+C[k+2+o]*fx*(1-fy)+C[k2+o]*(1-fx)*fy+C[k2+2+o]*fx*fy;};
  const rc=g.c;
- for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const d2=(x-cx)**2+(y-cy)**2;if(d2>=R2)continue;const q=1-d2/R2;let wt=q*q*q*.3,qx=x-dx*wt,qy=y-dy*wt;
-  if(rc){const k=srcAt(qx+sF(qx,qy,0),qy+sF(qx,qy,1)),dc=Math.hypot(src[k]-rc[0],src[k+1]-rc[1],src[k+2]-rc[2]),s0=clamp(1-(dc-40)/90,0,1),sim=s0*s0*(3-2*s0);if(sim<1){wt*=sim;qx=x-dx*wt;qy=y-dy*wt;}}
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const d2=(x-cx)**2+(y-cy)**2;if(d2>=R2)continue;const s1=1-Math.sqrt(d2)/R;let wt=s1*s1*(3-2*s1)*.24,qx=x-dx*wt,qy=y-dy*wt;
+  if(rc&&blr){const i0=(y*W+x)*2,sim=Math.max(simK(srcAt(x+F[i0],y+F[i0+1]),rc),simK(srcAt(qx+sF(qx,qy,0),qy+sF(qx,qy,1)),rc));if(sim<1){wt*=sim;qx=x-dx*wt;qy=y-dy*wt;}}
   const i=(y*W+x)*2;F[i]=qx+sF(qx,qy,0)-x;F[i+1]=qy+sF(qx,qy,1)-y;}}
+const SIMK=(r,g,b)=>[.299*r+.587*g+.114*b,r-g,b-(r+g)/2];
+function simK(k,refs){const r=blr[k],g=blr[k+1],b=blr[k+2],Y=.299*r+.587*g+.114*b,u=r-g,v=b-(r+g)/2;let best=1e9;
+ for(const q of refs){const d=(Y-q[0])*(Y-q[0])*.25+(u-q[1])*(u-q[1])+(v-q[2])*(v-q[2]);if(d<best)best=d;}
+ const t=clamp(1-(Math.sqrt(best)-16)/38,0,1);return t*t*(3-2*t);}
+function refsAt(cx,cy,rx,ry,ca,sa){const o=[];for(const[lx,ly]of[[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35]]){const k=srcAt(cx+lx*rx*ca-ly*ry*sa,cy+lx*rx*sa+ly*ry*ca);o.push(SIMK(blr[k],blr[k+1],blr[k+2]));}return o;}
+const kd=(a,b)=>Math.sqrt((a[0]-b[0])**2*.25+(a[1]-b[1])**2+(a[2]-b[2])**2);
+function bgRefs(cx,cy,ux,uy,rm){const sub=refsAt(cx-ux*rm*.2,cy-uy*rm*.2,rm*.25,rm*.25,1,0),out=refsAt(cx+ux*rm*1.3,cy+uy*rm*1.3,rm*.15,rm*.15,1,0).filter(q=>sub.every(p=>kd(p,q)>45));return out.length?out:null;}
 function srcAt(x,y){return(clamp(Math.round(y),0,H-1)*W+clamp(Math.round(x),0,W-1))*4;}
-function refColor(m){let x=m.x,y=m.y;if(F){const i=(clamp(Math.round(y),0,H-1)*W+clamp(Math.round(x),0,W-1))*2;x+=F[i];y+=F[i+1];}const k=srcAt(x,y);return[src[k],src[k+1],src[k+2]];}
+function freeRefs(m,R){let x=m.x,y=m.y;if(F){const i=(clamp(Math.round(y),0,H-1)*W+clamp(Math.round(x),0,W-1))*2;x+=F[i];y+=F[i+1];}return refsAt(x,y,R*.3,R*.3,1,0).map(v=>v.map(n=>Math.round(n*10)/10));}
 function rebuild(){F=null;for(const g of S.pushes)applySeg(g);}
 function build(){const L=[],f=S.lock?1:1.7;
  for(const d of TOOLS){if(!WARP(d))continue;const st=S.t[d.id];if(!st.v)continue;
   const a=st.a||0,ca=Math.cos(a),sa=Math.sin(a),np=st.pts.length;let mx=0,my=0;for(const p of st.pts){mx+=p[0]*W/np;my+=p[1]*H/np;}
   for(const p of st.pts){const rx=st.r*M*d.ax*f,ry=st.r*M*d.ay*f,cx=p[0]*W,cy=p[1]*H,rm=Math.max(rx,ry);let ux=cx-mx,uy=cy-my;const ul=Math.hypot(ux,uy);if(ul<1e-6){ux=1;uy=0;}else{ux/=ul;uy/=ul;}
-   L.push({cx,cy,rx,ry,rm,rm2:rm*rm,irx2:1/(rx*rx),iry2:1/(ry*ry),ca,sa,ux,uy,s:st.v/100,k:d.k,t:d.t,sg:d.sg||1,lk:S.lock});}}
+   L.push({cx,cy,rx,ry,rm,rm2:rm*rm,irx2:1/(rx*rx),iry2:1/(ry*ry),ca,sa,ux,uy,s:st.v/100,k:d.k,t:d.t,sg:d.sg||1,lk:S.lock,pr:S.lock&&d.bp&&blr&&d.t!==4?refsAt(cx,cy,rx,ry,ca,sa):null,pb:S.lock&&d.bp&&blr&&d.t===4?bgRefs(cx,cy,ux,uy,rm):null});}}
  return L;}
 function band(){const st=S.t.tall;if(!st.v)return null;const cy=st.pts[0][1]*H,R=st.r*M,a=cy-R,L=2*R,g=st.v/100*TD.tall.k*L;
  return y=>y<a?y:y<a+L+g?a+(y-a)*L/(L+g):y-g;}
@@ -377,11 +385,13 @@ function render(tg,force){
   for(let x=0;x<w;x++){let sx=x,sy=y;
    if(F){const fi=(y*w+x)*2;sx+=F[fi];sy+=F[fi+1];}
    if(bf)sy=bf(sy);
-   for(let i=0;i<n;i++){const a=A[i],dx=sx-a.cx,dy=sy-a.cy;if(dx*dx+dy*dy>=a.rm2)continue;const lx=dx*a.ca+dy*a.sa,ly=-dx*a.sa+dy*a.ca,d2=lx*lx*a.irx2+ly*ly*a.iry2;if(d2>=1)continue;const q=1-d2,wt=a.lk?q*q:q;
+   for(let i=0;i<n;i++){const a=A[i],dx=sx-a.cx,dy=sy-a.cy;if(dx*dx+dy*dy>=a.rm2)continue;const lx=dx*a.ca+dy*a.sa,ly=-dx*a.sa+dy*a.ca,d2=lx*lx*a.irx2+ly*ly*a.iry2;if(d2>=1)continue;const q=1-d2,wt=a.lk?q*q:q,ox=sx,oy=sy;
     if(a.t===1){const m=lx*a.s*a.k*a.sg*wt;sx+=m*a.ca;sy+=m*a.sa;}
     else if(a.t===2){const m=a.s*a.k*wt*a.ry;sx-=a.sa*m;sy+=a.ca*m;}
     else if(a.t===4){const m=a.s*a.k*wt*a.rm;sx-=a.ux*m;sy-=a.uy*m;}
-    else{const f=1-a.s*a.k*wt;sx=a.cx+dx*f;sy=a.cy+dy*f;if(a.t===3){const m=a.s*.1*wt*a.ry;sx-=a.sa*m;sy+=a.ca*m;}}}
+    else{const f=1-a.s*a.k*wt;sx=a.cx+dx*f;sy=a.cy+dy*f;if(a.t===3){const m=a.s*.1*wt*a.ry;sx-=a.sa*m;sy+=a.ca*m;}}
+    if(a.pb){const w=Math.max(1-simK(srcAt(ox,oy),a.pb),1-simK(srcAt(sx,sy),a.pb));if(w<1){sx=ox+(sx-ox)*w;sy=oy+(sy-oy)*w;}}
+    if(a.pr){const w=Math.max(simK(srcAt(ox,oy),a.pr),simK(srcAt(sx,sy),a.pr));if(w<1){sx=ox+(sx-ox)*w;sy=oy+(sy-oy)*w;}}}
    let r,g,b,j;
    if(sx===x&&sy===y){j=(y*w+x)*4;r=s[j];g=s[j+1];b=s[j+2];}
    else{sx=clamp(sx,0,w-1.001);sy=clamp(sy,0,h-1.001);const x0=sx|0,y0=sy|0,fx=sx-x0,fy=sy-y0;j=(y0*w+x0)*4;const j2=j+w4,a0=(1-fx)*(1-fy),a1=fx*(1-fy),a2=(1-fx)*fy,a3=fx*fy;
@@ -464,7 +474,7 @@ function renderPanel(){
  sl.min=mn;sl.max=mx;sl.value=val(d);sl.disabled=d.t==='crop'&&!d.ar;$('slw').classList.toggle('bi',mn<0);fill();showVal(d);
  $('treset').textContent=d.t==='spot'?'Lekeleri temizle':d.t==='free'?'Çekmeleri temizle':d.t==='filt'?'Filtreyi kaldır':d.t==='crop'?'Kırpmayı kaldır':'Sıfırla';
  const fp=d.id==='push',on=fp?S.flock:S.lock;$('focus').hidden=!d.pts||d.t==='band';$('lockrow').hidden=!(WARP(d)||fp);swatches(d);$('lock').checked=on;
- $('locktxt').textContent=fp?(on?'Açık: sadece başladığın renkteki bölge uzar, duvar yerinde kalır':'Kapalı: halkanın altındaki her şey uzar'):(on?'Açık: etki halkanın içinde kalır':'Kapalı: etki çevreye yayılır');
+ $('locktxt').textContent=fp?(on?'Açık: sadece başladığın renkteki bölge uzar, duvar yerinde kalır':'Kapalı: halkanın altındaki her şey uzar'):(d.bp?(on?'Açık: duvar ve çizgiler yerinde kalır, sadece halkanın ortasındaki renkler şekillenir':'Kapalı: halkanın altındaki her şey, arka plan dahil şekillenir'):(on?'Açık: etki halkanın içinde kalır':'Kapalı: etki çevreye yayılır'));
  hint();
 }
 function swatches(d){const el=$('sws');if(!d.cols){el.hidden=true;el.innerHTML='';return;}const ci=S.t[d.id].c||0;el.hidden=false;
@@ -558,7 +568,7 @@ view.addEventListener('pointerdown',e=>{
  if(showOrig||!S)return;view.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(P.size===2){if(drag&&drag.moved)commit();drag=null;const[a,b]=[...P.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:Z.z,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};return;}
  if(P.size>2)return;const m=img(e);
- if(TD[sel].t==='free'){rp={x:m.x/W,y:m.y/H};drag={k:'free',last:m,c:sel==='push'&&S.flock?refColor(m):null};drawOv();return;}
+ if(TD[sel].t==='free'){rp={x:m.x/W,y:m.y/H};drag={k:'free',last:m,sm:m,c:sel==='push'&&S.flock?freeRefs(m,S.fsize/2/(fit*Z.z)):null};drawOv();return;}
  if(TD[sel].t==='crop'){const cr=cropRect(W,H);if(cr&&m.x>=cr.x&&m.x<=cr.x+cr.w&&m.y>=cr.y&&m.y<=cr.y+cr.h){drag={k:'crop',ox:m.x-(cr.x+cr.w/2),oy:m.y-(cr.y+cr.h/2)};return;}}
  drag=hit(m)||{k:'pan',x:e.clientX,y:e.clientY,px:Z.px,py:Z.py,tap:TD[sel].t==='spot',m};
  if(drag.k==='pan'&&Z.z>1)view.style.cursor='grabbing';});
@@ -566,7 +576,7 @@ view.addEventListener('pointermove',e=>{
  if(!P.has(e.pointerId)){if(e.pointerType==='mouse'&&S&&TD[sel].t==='free'&&!showOrig){const m=img(e);rp={x:m.x/W,y:m.y/H};drawOv();}return;}P.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pinch){if(P.size<2)return;const[a,b]=[...P.values()],cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;Z.px+=cx-pinch.cx;Z.py+=cy-pinch.cy;pinch.cx=cx;pinch.cy=cy;zoomAt(cx,cy,pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d);return;}
  if(!drag)return;
- if(drag.k==='free'){const m=img(e),dx=m.x-drag.last.x,dy=m.y-drag.last.y;rp={x:m.x/W,y:m.y/H};
+ if(drag.k==='free'){const m0=img(e),m=drag.sm={x:drag.sm.x+(m0.x-drag.sm.x)*.5,y:drag.sm.y+(m0.y-drag.sm.y)*.5},dx=m.x-drag.last.x,dy=m.y-drag.last.y;rp={x:m.x/W,y:m.y/H};
   const R=S.fsize/2/(fit*Z.z),len=Math.hypot(dx,dy);
   if(len*fit*Z.z>=2&&len>=R*.03){const r5=v=>Math.round(v*1e5)/1e5,ns=Math.max(1,Math.ceil(len/(R*.12))),t=sel==='push'?'p':'r';
    for(let i=0;i<ns;i++){const g={t,x:r5((drag.last.x+dx*i/ns)/W),y:r5((drag.last.y+dy*i/ns)/H),dx:r5(dx/ns/W),dy:r5(dy/ns/H),r:r5(R/M)};if(drag.c)g.c=drag.c;S.pushes.push(g);applySeg(g);}
@@ -598,7 +608,7 @@ function exportCanvas(){
  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});
  if(FULL.img)g.drawImage(FULL.img,0,0,w,h);else g.putImageData(FULL.id,0,0);
  const id=g.getImageData(0,0,w,h),keep=[W,H,M,src,blr,F,out];
- try{W=w;H=h;M=Math.min(w,h);src=id.data;blr=S.smooth>0||S.col.sharp>0?boxBlur(src,w,h,Math.max(2,Math.round(M/170))):null;F=null;for(const p of S.pushes)applySeg(p);out=new ImageData(w,h);render(g,true);}
+ try{W=w;H=h;M=Math.min(w,h);src=id.data;blr=S.smooth>0||S.col.sharp>0||S.pushes.some(g=>g.c)||S.lock&&TOOLS.some(d=>d.bp&&S.t[d.id].v)?boxBlur(src,w,h,Math.max(2,Math.round(M/170))):null;F=null;for(const p of S.pushes)applySeg(p);out=new ImageData(w,h);render(g,true);}
  finally{[W,H,M,src,blr,F,out]=keep;}
  const cr=cropRect(w,h);if(!cr)return c;
  const x=Math.round(cr.x),y=Math.round(cr.y),cw=Math.round(cr.w),ch=Math.round(cr.h),c2=document.createElement('canvas');c2.width=cw;c2.height=ch;c2.getContext('2d').drawImage(c,x,y,cw,ch,0,0,cw,ch);return c2;}
