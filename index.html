@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Talhaİks Fotoğraf Düzenleyici</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#fff4f6">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Talhaİks">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,700&family=Figtree:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -117,6 +125,10 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 .empty p{margin:0;color:var(--mu);max-width:30ch}
 .addbtn{flex:none;height:52px;padding:0 28px;border:0;border-radius:26px;background:var(--ac);color:var(--on);font:800 16px Figtree,system-ui,sans-serif;cursor:pointer;margin-top:6px}
 .addbtn:hover{background:#c9446f}
+.install{flex:none;height:40px;padding:0 18px;border:1.5px solid var(--lv);border-radius:20px;background:var(--sf);color:var(--lv);font:700 14px Figtree,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px}
+.install svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.install[hidden],.ioshint[hidden]{display:none}
+.ioshint{margin:0;color:var(--mu);font-size:13px;max-width:30ch}
 .trysample{border:0;background:transparent;color:var(--mu);font:600 14px Figtree,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px}
 .app.blank .sheet,.app.blank #undo,.app.blank #redo,.app.blank #ba,.app.blank #save{opacity:.3;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.sw i,.sw i::after,.chip .ic{transition:none}}
@@ -148,6 +160,8 @@ input[type=range]:disabled{opacity:.35;cursor:default}
       <p>Fotoğraf yalnızca telefonunda işlenir, hiçbir yere yüklenmez.</p>
       <button class="addbtn" id="addbtn">Fotoğraf ekle</button>
       <button class="trysample" id="trysample">Örnek görselle dene</button>
+      <button class="install" id="install" hidden><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Uygulamayı yükle</button>
+      <p class="ioshint" id="ioshint" hidden>Uygulama olarak yüklemek için Safari'de Paylaş düğmesine, sonra "Ana Ekrana Ekle"ye dokun.</p>
     </div>
   </div>
 
@@ -611,6 +625,14 @@ setImage(drawSample(),true);
 function showEmpty(on){$('empty').hidden=!on;$('app').classList.toggle('blank',on);$('hint').hidden=on;}
 $('mirror').onclick=$('addbtn').onclick=()=>$('file').click();
 $('trysample').onclick=()=>showEmpty(false);
+/* install as an app */
+{const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;let ask=null;
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(!standalone)$('install').hidden=false;});
+ $('install').onclick=async()=>{if(!ask)return;ask.prompt();try{await ask.userChoice;}catch(e){}ask=null;$('install').hidden=true;};
+ addEventListener('appinstalled',()=>{$('install').hidden=true;});
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(ios&&!standalone&&!window.claude)$('ioshint').hidden=false;
+ try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}}
 showEmpty(true);
 }
 </script>
