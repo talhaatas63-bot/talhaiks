@@ -409,23 +409,32 @@ let FSH=null;
 function shapeField(){const f=S.fs;if(!FM||!f)return null;let any=0;for(const k in f)if(f[k])any=1;if(!any)return null;
  const key=JSON.stringify([f,W,H]);if(FSH&&FSH.k===key&&FSH.fm===FM)return FSH;
  const P=i=>[FM[i][0]*W,FM[i][1]*H],top=P(10),bot=P(152),fh=Math.hypot(bot[0]-top[0],bot[1]-top[1])||1,dn=[(bot[0]-top[0])/fh,(bot[1]-top[1])/fh],
-  fw=Math.hypot(P(454)[0]-P(234)[0],P(454)[1]-P(234)[1])||1,mid=[(top[0]+bot[0])/2,(top[1]+bot[1])/2],H2=[];
+  fw=Math.hypot(P(454)[0]-P(234)[0],P(454)[1]-P(234)[1])||1,mid=[(top[0]+bot[0])/2,(top[1]+bot[1])/2];
  const side=q=>{const sx=-dn[1],sy=dn[0],t=(q[0]-mid[0])*sx+(q[1]-mid[1])*sy;return t>=0?[sx,sy]:[-sx,-sy];};// unit vector pointing away from the centre line
- const add=(ids,ws,fn,sg)=>{ids.forEach((id,j)=>{const q=P(id),o=side(q),d=fn(o,ws[j%ws.length]);H2.push({x:q[0],y:q[1],dx:d[0],dy:d[1],sg});});};
+ const tt=(x,y)=>((x-top[0])*dn[0]+(y-top[1])*dn[1])/fh;// 0 at the top of the forehead, 1 at the chin
+ const ss=(a,b,x)=>{const u=Math.min(1,Math.max(0,(x-a)/(b-a)));return u*u*(3-2*u);},on=(a,b)=>t=>ss(a,b,t),band2=(a,b,c,d)=>t=>ss(a,b,t)*(1-ss(c,d,t));
  const v=k=>(f[k]||0)/100,L=[234,93,132,58,172,136,150],Rr=[454,323,361,288,397,365,379];
- if(v('slim'))add(L.concat(Rr),[.5,.8,1,1,.9,.7,.5],(o,w)=>[-o[0]*fw*.075*v('slim')*w,-o[1]*fw*.075*v('slim')*w],fw*.13);
- if(v('width'))add([127,234,93,132,58,172,356,454,323,361,288,397],[.6,.9,1,1,.8,.6],(o,w)=>[o[0]*fw*.06*v('width')*w,o[1]*fw*.06*v('width')*w],fw*.14);
- if(v('soft'))add([172,136,150,149,397,365,379,378],[1,1,.8,.5],(o,w)=>[-o[0]*fw*.065*v('soft')*w-dn[0]*fh*.02*v('soft')*w,-o[1]*fw*.065*v('soft')*w-dn[1]*fh*.02*v('soft')*w],fw*.1);
- if(v('temple'))add([162,21,54,127,389,251,284,356],[.7,1,.8,.8],(o,w)=>[o[0]*fw*.045*v('temple')*w,o[1]*fw*.045*v('temple')*w],fw*.12);
- if(v('cheek'))add([127,234,93,356,454,323],[.6,1,.7],(o,w)=>[-o[0]*fw*.055*v('cheek')*w,-o[1]*fw*.055*v('cheek')*w],fw*.12);
- if(v('chin'))add([152,148,176,149,377,400,378],[1,.9,.7,.4,.9,.7,.4],(o,w)=>[dn[0]*fh*.06*v('chin')*w,dn[1]*fh*.06*v('chin')*w],fw*.11);
- if(!H2.length)return null;
- let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const h of H2){x0=Math.min(x0,h.x);y0=Math.min(y0,h.y);x1=Math.max(x1,h.x);y1=Math.max(y1,h.y);}
- const pad=fw*.5;x0=Math.max(0,Math.floor(x0-pad));y0=Math.max(0,Math.floor(y0-pad));x1=Math.min(W,Math.ceil(x1+pad));y1=Math.min(H,Math.ceil(y1+pad));
- const st=Math.max(2,Math.round(fw/70)),gw=Math.ceil((x1-x0)/st)+2,gh=Math.ceil((y1-y0)/st)+2,g=new Float32Array(gw*gh*2);
- for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const x=x0+i*st,y=y0+j*st;let sx=0,sy=0,sw=0;
-  for(const h of H2){const ex=x-(h.x+h.dx*.5),ey=y-(h.y+h.dy*.5),e=(ex*ex+ey*ey)/(2*h.sg*h.sg);if(e>9)continue;const w=Math.exp(-e);sx+=w*h.dx;sy+=w*h.dy;sw+=w;}
-  const n=Math.max(1,sw),k=(j*gw+i)*2;g[k]=-sx/n;g[k+1]=-sy/n;}
+ // each mode: handles on the outline, how far they move, how wide the effect is, and the height band of the face it may touch
+ const M2=[];const mode=(ids,ws,fn,sg,gate)=>{const H2=ids.map((id,j)=>{const q=P(id),d=fn(side(q),ws[j%ws.length]);return{x:q[0],y:q[1],dx:d[0],dy:d[1]};});M2.push({H2,sg,gate});};
+ const out=(s,w2)=>(o,w)=>[o[0]*fw*s*w2*w,o[1]*fw*s*w2*w];
+ if(v('slim'))mode(L.concat(Rr),[.25,.55,.85,1,.95,.75,.5],out(-.06,v('slim')),fw*.085,on(.28,.62));
+ if(v('width'))mode([93,132,58,172,323,361,288,397],[.8,1,.9,.6],out(.055,v('width')),fw*.09,on(.26,.52));
+ if(v('soft'))mode([58,172,136,150,288,397,365,379],[.35,.9,1,.6],(o,w)=>[(-o[0]*fw*.055-dn[0]*fh*.012)*v('soft')*w,(-o[1]*fw*.055-dn[1]*fh*.012)*v('soft')*w],fw*.08,on(.5,.8));
+ if(v('temple'))mode([162,21,54,389,251,284],[.8,1,.7],out(.04,v('temple')),fw*.07,band2(-.2,0,.36,.48));
+ if(v('cheek'))mode([127,234,93,356,454,323],[.6,1,.7],out(-.045,v('cheek')),fw*.08,band2(.2,.36,.58,.74));
+ if(v('chin'))mode([152,148,176,377,400],[1,.85,.55,.85,.55],(o,w)=>[dn[0]*fh*.055*v('chin')*w,dn[1]*fh*.055*v('chin')*w],fw*.075,on(.76,.88));
+ if(!M2.length)return null;
+ // the eyes, nose and lips never move: the effect fades out around them
+ const ctr=(a,b)=>{const p=P(a),q=P(b);return[(p[0]+q[0])/2,(p[1]+q[1])/2];},PR=[[ctr(33,133),fw*.13],[ctr(362,263),fw*.13],[P(1),fw*.1],[P(2),fw*.09],[P(13),fw*.1],[P(61),fw*.075],[P(291),fw*.075],[P(14),fw*.08]];
+ const keep=(x,y)=>{let k=1;for(const[p,r]of PR){const e=((x-p[0])**2+(y-p[1])**2)/(r*r);k*=e>4?1:ss(.35,1.6,e);}return k;};
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const m of M2)for(const h of m.H2){x0=Math.min(x0,h.x);y0=Math.min(y0,h.y);x1=Math.max(x1,h.x);y1=Math.max(y1,h.y);}
+ const pad=fw*.3;x0=Math.max(0,Math.floor(x0-pad));y0=Math.max(0,Math.floor(y0-pad));x1=Math.min(W,Math.ceil(x1+pad));y1=Math.min(H,Math.ceil(y1+pad));
+ const st=Math.max(2,Math.round(fw/80)),gw=Math.ceil((x1-x0)/st)+2,gh=Math.ceil((y1-y0)/st)+2,g=new Float32Array(gw*gh*2);
+ for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const x=x0+i*st,y=y0+j*st,t=tt(x,y);let ax=0,ay=0;
+  for(const m of M2){const gt=m.gate(t);if(gt<=0)continue;let sx=0,sy=0,sw=0;
+   for(const h of m.H2){const ex=x-(h.x+h.dx*.5),ey=y-(h.y+h.dy*.5),e=(ex*ex+ey*ey)/(2*m.sg*m.sg);if(e>9)continue;const w=Math.exp(-e);sx+=w*h.dx;sy+=w*h.dy;sw+=w;}
+   const n=Math.max(1,sw);ax+=gt*sx/n;ay+=gt*sy/n;}
+  if(ax||ay){const kp=keep(x,y);const k=(j*gw+i)*2;g[k]=-ax*kp;g[k+1]=-ay*kp;}}
  return FSH={k:key,fm:FM,x0,y0,x1,y1,st,gw,g};}
 function band(){const st=S.t.tall;if(!st.v)return null;const cy=st.pts[0][1]*H,R=st.r*M,a=cy-R,L=2*R,g=st.v/100*TD.tall.k*L;
  return y=>y<a?y:y<a+L+g?a+(y-a)*L/(L+g):y-g;}
