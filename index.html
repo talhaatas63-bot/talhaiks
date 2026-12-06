@@ -59,6 +59,8 @@ header{display:flex;align-items:center;gap:2px;padding:6px 10px}
 .more{display:grid;grid-template-rows:1fr;transition:grid-template-rows .32s cubic-bezier(.22,.9,.24,1),opacity .25s}
 .more>div{min-height:0;overflow:hidden}
 .app.mini .more{grid-template-rows:0fr;opacity:0}
+.app.mini .grab i{width:52px;background:var(--mu);opacity:.55}
+.app.mini .grab{height:30px}
 .scrim{position:absolute;inset:0;background:rgba(58,41,68,.38);opacity:0;pointer-events:none;transition:opacity .35s;z-index:3}
 .app.open .scrim{opacity:1;pointer-events:auto}
 .drawer{position:absolute;left:0;right:0;bottom:0;height:calc(100% - 48px);background:var(--sf);border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(58,41,68,.18);z-index:4;display:flex;flex-direction:column;
@@ -765,7 +767,8 @@ function pick(id){if(TD[id].c!==TD[sel].c)fmode='slim';sel=id;const d=TD[sel];ca
  if(d.t==='filt'&&S.filter.id!==d.id){S.filter={id:d.id,v:S.filter.v||80};commit();req();}
  if(d.t==='crop'&&S.crop.ar!==d.ar){S.crop.ar=d.ar;commit();}
  renderTools();renderPanel();drawOv();const c=$('tools').querySelector('.sel');if(c)c.scrollIntoView({inline:'center',block:'nearest'});}
-$('dbody').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;pick(b.dataset.id);sheet(0);};
+$('dbody').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;pick(b.dataset.id);sheet(-1);};
+$('tools').addEventListener('click',e=>{if(e.target.closest('.chip'))sheet(-1);});
 $('tools').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;sel=b.dataset.id;const d=TD[sel];
  if(d.t==='filt'&&S.filter.id!==d.id){S.filter={id:d.id,v:S.filter.v||80};commit();req();}
  if(d.t==='crop'&&S.crop.ar!==d.ar){S.crop.ar=d.ar;commit();}
@@ -812,7 +815,7 @@ function drawRing(){
 const APP=$('app'),DR=$('drawer'),SC=$('scrim');
 function sheet(st){// 0 normal, 1 open, -1 mini
  if(st===1){renderDrawer();APP.classList.remove('mini');}APP.classList.toggle('open',st===1);if(st!==1)APP.classList.toggle('mini',st===-1);
- $('grab').setAttribute('aria-label',APP.classList.contains('mini')?'Paneli aç':'Paneli yukarı çek: tüm araçlar');}
+ $('grab').setAttribute('aria-label',APP.classList.contains('mini')?'Araçları göster':'Paneli yukarı çek: tüm araçlar');}
 function follow(on,y){if(on){DR.style.transition='none';SC.style.transition='none';DR.style.visibility='visible';DR.style.transform='translateY('+y+'px)';SC.style.opacity=String(Math.max(0,1-y/DR.offsetHeight));}
  else{DR.style.transition=SC.style.transition=DR.style.visibility=DR.style.transform=SC.style.opacity='';}}
 function dragger(el,fromOpen){let g=null;
