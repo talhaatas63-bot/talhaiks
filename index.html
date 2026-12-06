@@ -52,13 +52,27 @@ header{display:flex;align-items:center;gap:2px;padding:6px 10px}
 .focus{left:62px;padding:0;width:44px}
 .focus[hidden]{display:none}
 .focus.pulse{background:var(--ac);color:var(--on);border-color:var(--ac)}
-.big{position:absolute;right:10px;bottom:10px;background:rgba(255,255,255,.92);border:1px solid var(--ln)}
-.big svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.app.full .big svg{transform:rotate(180deg)}
-.app.blank .big{display:none}
-.app.full .sheet>.lock,.app.full .sheet>.tabs,.app.full .sheet>.tools,.app.full .sheet>.sws{display:none}
-.app.full .sheet{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
-.tag{position:absolute;right:10px;bottom:62px;background:rgba(255,255,255,.92);border:1px solid var(--ln);color:var(--mu);font-size:13px;padding:5px 10px;border-radius:10px;pointer-events:none}
+/* ---- bottom sheet: a handle to fold it down, or pull it up into every tool ---- */
+.app{position:relative}
+.grab{height:24px;display:grid;place-items:center;cursor:grab;touch-action:none;margin-top:-8px}
+.grab i,.dgrab i{display:block;width:40px;height:5px;border-radius:3px;background:var(--ln)}
+.more{display:grid;grid-template-rows:1fr;transition:grid-template-rows .32s cubic-bezier(.22,.9,.24,1),opacity .25s}
+.more>div{min-height:0;overflow:hidden}
+.app.mini .more{grid-template-rows:0fr;opacity:0}
+.scrim{position:absolute;inset:0;background:rgba(58,41,68,.38);opacity:0;pointer-events:none;transition:opacity .35s;z-index:3}
+.app.open .scrim{opacity:1;pointer-events:auto}
+.drawer{position:absolute;left:0;right:0;bottom:0;height:calc(100% - 48px);background:var(--sf);border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(58,41,68,.18);z-index:4;display:flex;flex-direction:column;
+ transform:translateY(102%);visibility:hidden;transition:transform .4s cubic-bezier(.22,.9,.24,1),visibility 0s .4s}
+.app.open .drawer{transform:none;visibility:visible;transition:transform .4s cubic-bezier(.22,.9,.24,1),visibility 0s}
+.dgrab{height:30px;display:grid;place-items:center;cursor:grab;touch-action:none;flex:none}
+.dhead{display:flex;align-items:center;padding:0 18px 6px;touch-action:none;flex:none}
+.dhead b{flex:1;font-size:19px}
+.dbody{overflow-y:auto;padding:0 10px calc(16px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain}
+.dbody h3{margin:14px 8px 6px;font-size:15px;color:var(--mu)}
+.dgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 0}
+.dgrid .chip{width:auto}
+.dgrid .chip .ic{width:58px;height:58px;border-radius:18px}
+.tag{position:absolute;right:10px;bottom:10px;background:rgba(255,255,255,.92);border:1px solid var(--ln);color:var(--mu);font-size:13px;padding:5px 10px;border-radius:10px;pointer-events:none}
 .sheet{background:var(--sf);border-radius:20px 20px 0 0;padding:14px 0 env(safe-area-inset-bottom,0px);flex:none}
 .row{display:flex;align-items:baseline;gap:10px;padding:0 18px}
 .row b{font-size:16px}
@@ -144,7 +158,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 .app.blank .sheet,.app.blank #undo,.app.blank #redo,.app.blank #ba,.app.blank #save{opacity:.3;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.sw i,.sw i::after,.chip .ic{transition:none}}
 /* phones: a tighter panel, so the picture is bigger */
-@media (max-height:900px){.sheet{padding-top:10px}.lock{margin:0 18px 6px;padding:6px 12px}.lock small{display:none}.chip{gap:4px;width:72px}.chip .ic{width:44px;height:44px;border-radius:14px}.tools{padding:6px 10px 8px}}
+@media (max-height:900px){.lock{margin:0 18px 6px;padding:6px 12px}.lock small{display:none}.chip{gap:4px;width:72px}.chip .ic{width:44px;height:44px;border-radius:14px}.tools{padding:6px 10px 8px}}
 </style>
 </head>
 <body>
@@ -166,7 +180,6 @@ input[type=range]:disabled{opacity:.35;cursor:default}
     <div class="hint" id="hint"></div>
     <button class="ib zoom" id="zoom" title="Yakınlaştır">1×</button>
     <button class="ib zoom focus" id="focus" title="Halkaya yakınlaştır" aria-label="Halkaya yakınlaştır"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5M11 8v6M8 11h6"/></svg></button>
-    <button class="ib big" id="big" title="Görseli büyüt" aria-label="Görseli büyüt" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <div class="tag" id="tag">Örnek görsel</div>
     <div class="empty" id="empty">
       <button class="mirror" id="mirror" aria-label="Fotoğraf ekle"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="11" r="2"/><path d="M21 16l-5-5-8 9"/></svg></button>
@@ -180,9 +193,11 @@ input[type=range]:disabled{opacity:.35;cursor:default}
   </div>
 
   <section class="sheet">
+    <div class="grab" id="grab" role="button" tabindex="0" aria-label="Paneli yukarı çek: tüm araçlar"><i></i></div>
     <div class="row"><b id="tname"></b><span class="val" id="tval"></span><button class="reset" id="treset">Sıfırla</button></div>
     <div class="slw" id="slw"><input type="range" id="sl" aria-labelledby="tname"></div>
     <div class="sws" id="sws" role="group" aria-label="Renk" hidden></div>
+    <div class="more"><div>
     <div class="lock" id="lockrow">
       <span>Arka plan koruması<small id="locktxt"></small></span>
       <label class="sw"><input type="checkbox" id="lock" aria-label="Arka plan koruması"><i></i></label>
@@ -198,7 +213,14 @@ input[type=range]:disabled{opacity:.35;cursor:default}
       <button class="tab" role="tab" data-c="crop">Kırp</button>
     </div>
     <div class="tools" id="tools"></div>
+    </div></div>
   </section>
+  <div class="scrim" id="scrim"></div>
+  <div class="drawer" id="drawer" role="dialog" aria-label="Tüm araçlar">
+    <div class="dgrab" id="dgrab"><i></i></div>
+    <div class="dhead" id="dhead"><b>Tüm araçlar</b><button class="reset" id="dclose">Kapat</button></div>
+    <div class="dbody" id="dbody"></div>
+  </div>
 </div>
 
 <div class="modal" id="md" hidden>
@@ -708,10 +730,13 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()===
 const used=d=>{const t=d.t;if(t==='fshape')return Object.values(S.fs||{}).some(v=>v);return t==='free'?S.pushes.some(g=>g.t===(d.id==='push'?'p':'r')):t==='smooth'?S.smooth>0:t==='spot'?S.spots.length>0:t==='col'?S.col[d.id]!==0:t==='filt'?S.filter.id===d.id&&S.filter.v>0:t==='crop'?d.ar>0&&S.crop.ar===d.ar:S.t[d.id].v!==0;};
 function icon(d){if(d.t!=='crop')return I[d.ic];if(!d.ar)return I.crop;const w=d.ar>=1?16:16*d.ar,h=d.ar>=1?16/d.ar:16;return`<rect x="${12-w/2}" y="${12-h/2}" width="${w}" height="${h}" rx="2"/>`;}
 function rng(d){const t=d.t;if(t==='fshape')return FMODES.find(m=>m.k===fmode).bi?[-100,100]:[0,100];return t==='spot'?[4,40]:t==='free'?[20,240]:t==='crop'?[30,100]:WARP(d)||t==='band'||d.bi?[-100,100]:[0,100];}
+const chipH=d=>`<button class="chip${d.id===sel?' sel':''}${used(d)?' used':''}" data-id="${d.id}" aria-pressed="${d.id===sel}">${d.sw?`<span class="ic sw" style="background:${d.sw}"></span>`:`<span class="ic"><svg viewBox="0 0 24 24">${icon(d)}</svg></span>`}${d.n}</button>`;
 function renderTools(){
  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.c===cat));
- $('tools').innerHTML=TOOLS.filter(d=>d.c===cat).map(d=>`<button class="chip${d.id===sel?' sel':''}${used(d)?' used':''}" data-id="${d.id}" aria-pressed="${d.id===sel}">${d.sw?`<span class="ic sw" style="background:${d.sw}"></span>`:`<span class="ic"><svg viewBox="0 0 24 24">${icon(d)}</svg></span>`}${d.n}</button>`).join('');
+ $('tools').innerHTML=TOOLS.filter(d=>d.c===cat).map(chipH).join('');
+ if($('app').classList.contains('open'))renderDrawer();
 }
+function renderDrawer(){$('dbody').innerHTML=[...document.querySelectorAll('.tab')].map(t=>`<h3>${t.textContent}</h3><div class="dgrid">${TOOLS.filter(d=>d.c===t.dataset.c).map(chipH).join('')}</div>`).join('');}
 function val(d){const t=d.t;if(t==='fshape')return (S.fs||{})[fmode]||0;return t==='free'?S.fsize:t==='smooth'?S.smooth:t==='spot'?S.bsize:t==='col'?S.col[d.id]:t==='filt'?(S.filter.id===d.id?S.filter.v:0):t==='crop'?Math.round(S.crop.s*100):S.t[d.id].v;}
 function fill(){const mn=+sl.min,mx=+sl.max,p=(sl.value-mn)/(mx-mn)*100,z=mn<0?50:0;sl.style.setProperty('--a',Math.min(p,z)+'%');sl.style.setProperty('--b',Math.max(p,z)+'%');}
 function showVal(d){const v=val(d),t=d.t;$('tval').textContent=t==='spot'||t==='free'?v+' px fırça':t==='crop'?(d.ar?'%'+v:'Tam boy'):v>0&&rng(d)[0]<0?'+'+v:String(v);}
@@ -736,6 +761,11 @@ let small=false;
 function flash(t,ms){autoMsg=t;hint();clearTimeout(amT);if(ms)amT=setTimeout(()=>{autoMsg='';hint();},ms);}
 function hint(){const h=$('hint');h.classList.toggle('orig',showOrig);h.textContent=showOrig?'Orijinal fotoğraf':autoMsg?autoMsg:TD[sel].fm&&!FM?'Bu özellik için yüz bulunmalı: yüzün net göründüğü bir fotoğraf seç':small?'Kişi uzakta: büyüteçle halkaya yakınlaştır, kenar tutamacından küçült':TD[sel].h;}
 $('tabs').onclick=e=>{fmode='slim';const b=e.target.closest('.tab');if(!b)return;cat=b.dataset.c;sel=TOOLS.find(d=>d.c===cat).id;renderTools();renderPanel();drawOv();};
+function pick(id){if(TD[id].c!==TD[sel].c)fmode='slim';sel=id;const d=TD[sel];cat=d.c;
+ if(d.t==='filt'&&S.filter.id!==d.id){S.filter={id:d.id,v:S.filter.v||80};commit();req();}
+ if(d.t==='crop'&&S.crop.ar!==d.ar){S.crop.ar=d.ar;commit();}
+ renderTools();renderPanel();drawOv();const c=$('tools').querySelector('.sel');if(c)c.scrollIntoView({inline:'center',block:'nearest'});}
+$('dbody').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;pick(b.dataset.id);sheet(0);};
 $('tools').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;sel=b.dataset.id;const d=TD[sel];
  if(d.t==='filt'&&S.filter.id!==d.id){S.filter={id:d.id,v:S.filter.v||80};commit();req();}
  if(d.t==='crop'&&S.crop.ar!==d.ar){S.crop.ar=d.ar;commit();}
@@ -778,6 +808,28 @@ function drawRing(){
  ov.innerHTML=h;
 }
 
+/* ---------- bottom sheet ---------- */
+const APP=$('app'),DR=$('drawer'),SC=$('scrim');
+function sheet(st){// 0 normal, 1 open, -1 mini
+ if(st===1){renderDrawer();APP.classList.remove('mini');}APP.classList.toggle('open',st===1);if(st!==1)APP.classList.toggle('mini',st===-1);
+ $('grab').setAttribute('aria-label',APP.classList.contains('mini')?'Paneli aç':'Paneli yukarı çek: tüm araçlar');}
+function follow(on,y){if(on){DR.style.transition='none';SC.style.transition='none';DR.style.visibility='visible';DR.style.transform='translateY('+y+'px)';SC.style.opacity=String(Math.max(0,1-y/DR.offsetHeight));}
+ else{DR.style.transition=SC.style.transition=DR.style.visibility=DR.style.transform=SC.style.opacity='';}}
+function dragger(el,fromOpen){let g=null;
+ el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;el.setPointerCapture(e.pointerId);g={y0:e.clientY,t0:performance.now(),dy:0,H:DR.offsetHeight||innerHeight*.8};if(!fromOpen&&!APP.classList.contains('mini'))renderDrawer();});
+ el.addEventListener('pointermove',e=>{if(!g)return;g.dy=e.clientY-g.y0;
+  if(fromOpen)follow(true,Math.max(0,g.dy));else if(g.dy<0&&!APP.classList.contains('mini'))follow(true,Math.max(0,g.H+g.dy));});
+ const end=e=>{if(!g)return;const{dy,H}=g,v=dy/Math.max(1,performance.now()-g.t0);g=null;follow(false);
+  if(Math.abs(dy)<6){sheet(fromOpen?0:APP.classList.contains('mini')?0:1);return;}
+  if(fromOpen){sheet(dy>H*.22||v>.6?0:1);return;}
+  if(APP.classList.contains('mini')){if(dy<-20)sheet(0);return;}
+  if(dy>24)sheet(-1);else sheet(-dy>H*.18||v<-.6?1:0);};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);}
+dragger($('grab'),false);dragger($('dgrab'),true);dragger($('dhead'),true);
+$('dclose').onclick=()=>sheet(0);SC.onclick=()=>sheet(0);
+$('grab').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sheet(APP.classList.contains('mini')?0:1);}};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&APP.classList.contains('open'))sheet(0);});
+
 /* ---------- zoom & layout ---------- */
 function layout(){
  if(!W)return;const vw=view.clientWidth,vh=view.clientHeight;fit=Math.min((vw-8)/W,(vh-8)/H);const bw=W*fit,bh=H*fit;
@@ -792,8 +844,7 @@ function zoomAt(cx,cy,nz){const r=view.getBoundingClientRect(),mx=cx-r.left,my=c
 new ResizeObserver(layout).observe(view);
 view.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,Z.z*(e.deltaY<0?1.15:1/1.15));},{passive:false});
 $('zoom').onclick=e=>{e.stopPropagation();const r=view.getBoundingClientRect(),nz=Z.z<1.5?2:Z.z<2.5?3:1;zoomAt(r.left+r.width/2,r.top+r.height/2,nz);};
-$('zoom').onpointerdown=e=>e.stopPropagation();$('big').onpointerdown=e=>e.stopPropagation();
-$('big').onclick=e=>{e.stopPropagation();const on=$('app').classList.toggle('full');$('big').setAttribute('aria-pressed',on);$('big').title=$('big').ariaLabel=on?'Paneli aç':'Görseli büyüt';};$('focus').onpointerdown=e=>e.stopPropagation();
+$('zoom').onpointerdown=e=>e.stopPropagation();$('focus').onpointerdown=e=>e.stopPropagation();
 $('focus').onclick=e=>{e.stopPropagation();const d=TD[sel];if(!d.pts)return;const st=S.t[sel],ps=st.pts,vw=view.clientWidth,vh=view.clientHeight,bw=W*fit,bh=H*fit;
  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of ps){const rx=st.r*M*d.ax*1.8,ry=st.r*M*d.ay*1.8;x0=Math.min(x0,p[0]*W-rx);x1=Math.max(x1,p[0]*W+rx);y0=Math.min(y0,p[1]*H-ry);y1=Math.max(y1,p[1]*H+ry);}
  const nz=clamp(Math.min(vw*.6/((x1-x0)*fit),vh*.6/((y1-y0)*fit)),1,8),cx=(x0+x1)/2*fit,cy=(y0+y1)/2*fit;
