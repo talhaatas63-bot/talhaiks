@@ -61,6 +61,13 @@ header{display:flex;align-items:center;gap:2px;padding:6px 10px}
 .app.mini .more{grid-template-rows:0fr;opacity:0}
 .app.mini .grab i{width:52px;background:var(--mu);opacity:.55}
 .app.mini .grab{height:30px}
+.sheet{position:relative}
+.done{position:absolute;right:14px;top:32px;width:48px;height:48px;border-radius:50%;border:0;background:var(--ac);color:var(--on);display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 14px rgba(58,41,68,.22);
+ opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .25s,transform .3s cubic-bezier(.3,1.5,.5,1)}
+.done svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.app.mini .done{opacity:1;transform:none;pointer-events:auto}
+.app.mini .slw{padding-right:76px}
+.app.mini .row{padding-right:76px}
 .scrim{position:absolute;inset:0;background:rgba(58,41,68,.38);opacity:0;pointer-events:none;transition:opacity .35s;z-index:3}
 .app.open .scrim{opacity:1;pointer-events:auto}
 .drawer{position:absolute;left:0;right:0;bottom:0;height:calc(100% - 48px);background:var(--sf);border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(58,41,68,.18);z-index:4;display:flex;flex-direction:column;
@@ -199,6 +206,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
     <div class="row"><b id="tname"></b><span class="val" id="tval"></span><button class="reset" id="treset">Sıfırla</button></div>
     <div class="slw" id="slw"><input type="range" id="sl" aria-labelledby="tname"></div>
     <div class="sws" id="sws" role="group" aria-label="Renk" hidden></div>
+    <button class="done" id="done" aria-label="Tamam: araçlara dön" title="Tamam"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
     <div class="more"><div>
     <div class="lock" id="lockrow">
       <span>Arka plan koruması<small id="locktxt"></small></span>
@@ -829,7 +837,7 @@ function dragger(el,fromOpen){let g=null;
   if(dy>24)sheet(-1);else sheet(-dy>H*.18||v<-.6?1:0);};
  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);}
 dragger($('grab'),false);dragger($('dgrab'),true);dragger($('dhead'),true);
-$('dclose').onclick=()=>sheet(0);SC.onclick=()=>sheet(0);
+$('dclose').onclick=()=>sheet(0);$('done').onclick=()=>sheet(0);SC.onclick=()=>sheet(0);
 $('grab').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sheet(APP.classList.contains('mini')?0:1);}};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&APP.classList.contains('open'))sheet(0);});
 
