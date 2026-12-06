@@ -551,8 +551,8 @@ function beardPoly(F,sty){const P=FP,{dn,sd,fw,fh}=F,o=BSTY[sty],c=lrp(P(1),P(13
   return{outer:[add2(mL,dn,-.01*fh)].concat(nb,[add2(mR,dn,-.01*fh),VR],ch,[VL]),lips:true};}
  const SL=lrp(P(234),P(93),.45),SR=lrp(P(454),P(323),.45),cl=qcurve(SL,add2(lrp(SL,KL,.55),dn,(.05-lift)*fh),KL,10),cr=qcurve(KR,add2(lrp(SR,KR,.45),dn,(.05-lift)*fh),SR,10);
  return{outer:cl.concat(nb,cr,jaw.slice().reverse()),lips:true};}
-const BMC={};
-function beardMask(sty,seed){const k=JSON.stringify([sty,seed,W,H]);if(BMC.k===k&&BMC.fm===FM)return BMC.m;
+const BMC=new Map();
+function beardMask(sty,seed){const k=JSON.stringify([sty,seed,W,H]),hit=BMC.get(k);if(hit&&hit.fm===FM&&hit.src===src)return hit.m;
  const F=fframe(),{dn,sd,fw,fh}=F,o=BSTY[sty],G=beardPoly(F,sty),P=FP,lc=lrp(P(13),P(14),.5),mw=dst(P(61),P(291));
  const lipsD=LIPO.map(i=>{const p=P(i);return add2(p,nrm2([p[0]-lc[0],p[1]-lc[1]]),.012*fw);});
  const B=bboxOf(G.outer,fw*.06),fe=o.fe*fw;
@@ -577,7 +577,9 @@ function beardMask(sty,seed){const k=JSON.stringify([sty,seed,W,H]);if(BMC.k===k
  {const w=B.w,h=B.h,A=st.a,Gp=new Float32Array(w*h);for(let i=0;i<w*h;i++)Gp[i]=st.g[i]*A[i];
   const bl=t=>{const u=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;u[i]=(t[i]*2+(x>0?t[i-1]:t[i])+(x<w-1?t[i+1]:t[i]))/4;}for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;t[i]=(u[i]*2+(y>0?u[i-w]:u[i])+(y<h-1?u[i+w]:u[i]))/4;}};
   bl(A);bl(Gp);for(let i=0;i<w*h;i++)st.g[i]=A[i]>.001?Gp[i]/A[i]:0;}
- const m={B,reg:den,a:st.a,g:st.g,base:o.base};BMC.k=k;BMC.fm=FM;BMC.m=m;return m;}
+ // the light and shadow of a thick beard is fixed: worked out once here, not on every frame
+ let vf=null;if(sty!=='stubble'&&sty!=='fill'){vf=new Float32Array(B.w*B.h);const chinY=dot2(P(152),dn);for(let y=0;y<B.h;y++)for(let x=0;x<B.w;x++){const i=y*B.w+x;if(den[i]<.003&&st.a[i]<.003)continue;const q=[B.x0+x,B.y0+y],cl=vnoise(q[0],q[1],.022*fw,seed+3),bl=clamp((dot2(q,dn)-chinY+.02*fh)/(.09*fh),0,1);vf[i]=(.8+.4*cl)*(1-.3*bl);}}
+ const m={B,reg:den,a:st.a,g:st.g,base:o.base,vf};if(BMC.size>7)BMC.delete(BMC.keys().next().value);BMC.set(k,{fm:FM,src,m});return m;}
 function beardColour(){const bc=S.t.bcol;if(bc&&bc.v>0)return hex(TD.bcol.cols[bc.c||0][1]);
  const pts=EYE.flatMap(E=>E.br.concat(E.bl)).map(FP),d=sampleDark(pts,2,.3);if(!d)return[42,33,28];
  const Y=d[3],k=Math.min(1,62/Math.max(1,Y));return[d[0]*k,d[1]*k,d[2]*k];}
@@ -608,9 +610,9 @@ function skinMap(){const k=JSON.stringify([W,H]);if(SKC&&SKC.k===k&&SKC.fm===FM&
  featherA(m,W,H,Math.max(1,Math.round(F.fw*.012)));
  // eyes, brows and lips stay as they are
  const keep=rbox({x0:0,y0:0,w:W,h:H},c=>{c.fillStyle='#000';for(const E of EYE){poly(c,E.up.concat(E.lo.slice(1,-1).reverse()).map(FP));c.fill();poly(c,E.br.concat(E.bl.slice().reverse()).map(FP));c.fill();}poly(c,LIPO.map(FP));c.fill();},F.fw*.012);
- for(let i=0;i<m.length;i++)m[i]*=1-keep.a[i];SKC={k,fm:FM,src,m};return m;}
+ let nz=0;for(let i=0;i<m.length;i++){m[i]*=1-keep.a[i];if(m[i]>=.004)nz++;}const idx=new Int32Array(nz);for(let i=0,j=0;i<m.length;i++)if(m[i]>=.004)idx[j++]=i;m.idx=idx;SKC={k,fm:FM,src,m};return m;}
 function skinTone(E2,v){const m=skinMap(),s=Math.abs(v)/100;
- for(let i=0,k=0;i<m.length;i++,k+=4){const wa=m[i]*s;if(wa<.004)continue;const r=E2[k],g=E2[k+1],b=E2[k+2],Y=.299*r+.587*g+.114*b,hl=1-clamp((Y-215)/40,0,1);let nr,ng,nb;
+ const idx=m.idx;for(let n=0;n<idx.length;n++){const i=idx[n],k=i*4,wa=m[i]*s;if(wa<.004)continue;const r=E2[k],g=E2[k+1],b=E2[k+2],Y=.299*r+.587*g+.114*b,hl=1-clamp((Y-215)/40,0,1);let nr,ng,nb;
   if(v>0){nr=r*.93;ng=g*.84;nb=b*.7;const Y2=.299*nr+.587*ng+.114*nb,c=1.08;nr=Y2+(nr-Y2)*c;ng=Y2+(ng-Y2)*c;nb=Y2+(nb-Y2)*c;}// sun-kissed: warmer and a little deeper
   else{nr=r+(255-r)*.16;ng=g+(255-g)*.17;nb=b+(255-b)*.15;const Y2=.299*nr+.587*ng+.114*nb;nr=Y2+(nr-Y2)*.88;ng=Y2+(ng-Y2)*.88;nb=Y2+(nb-Y2)*.88;}// brighter, a touch less red
   const w2=wa*hl;E2[k]=r+(nr-r)*w2;E2[k+1]=g+(ng-g)*w2;E2[k+2]=b+(nb-b)*w2;}}
@@ -633,7 +635,9 @@ function hairMap(){if(!HM)return null;const k=JSON.stringify([W,H,HM.id]);if(HMC
  const raw=new Float32Array(W*H);for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const r=hmAt((x+.5)/W,(y+.5)/H);raw[y*W+x]=r;m[y*W+x]=smooth01(.3,.72,r);}
  // inside the face only very sure hair counts (a fringe), so brows and forehead stay as they are
  const face=rbox({x0:0,y0:0,w:W,h:H},c=>{c.fillStyle='#000';poly(c,[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109].map(i=>{const p=FP(i);return lrp(F.mid,p,.94);}));c.fill();},F.fw*.02);
- const sk=skinMap();for(let i=0;i<m.length;i++){m[i]*=1-face.a[i]*(1-smooth01(.8,.97,raw[i]));if(m[i])m[i]*=1-sk[i]*(1-smooth01(.88,.99,raw[i]))*.9;}HMC={k,fm:FM,m};return m;}
+ const sk=skinMap();for(let i=0;i<m.length;i++){m[i]*=1-face.a[i]*(1-smooth01(.8,.97,raw[i]));if(m[i])m[i]*=1-sk[i]*(1-smooth01(.88,.99,raw[i]))*.9;}
+ let bx0=W,by0=H,bx1=-1,by1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(m[y*W+x]>.004){if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y;}
+ m.box=bx1<0?{x0:0,y0:0,w:0,h:0}:{x0:bx0,y0:by0,w:bx1-bx0+1,h:by1-by0+1};HMC={k,fm:FM,m};return m;}
 // change the colour of hair while keeping its light, shine and texture
 function recolour(E2,m,rgb,s,box){const[tr,tg,tb]=rgb,YT=.299*tr+.587*tg+.114*tb;let Ym=0,n=0;const{x0,y0,w,h}=box;
  for(let y=y0;y<y0+h;y+=2)for(let x=x0;x<x0+w;x+=2){const wa=m(x,y);if(wa<.5)continue;const k=(y*W+x)*4;Ym+=(.299*E2[k]+.587*E2[k+1]+.114*E2[k+2])*wa;n+=wa;}if(n<4)return;Ym/=n;
@@ -645,21 +649,27 @@ function recolour(E2,m,rgb,s,box){const[tr,tg,tb]=rgb,YT=.299*tr+.587*tg+.114*tb
 
 /* --- the photo with all of these applied; reused until one of them changes --- */
 let ES=null;
+let ESP=null;
 function effSrc(){if(!FM||!S.t.beard)return src;const t=S.t,on=t.beard.v||t.bcol.v||t.ueye.v||t.tone.v||(t.hcol.v&&HM);if(!on)return src;
  const key=JSON.stringify([t.beard,t.bcol,t.ueye,t.tone,t.hcol,W,H,HM&&HM.id]);if(ES&&ES.src===src&&ES.key===key&&ES.fm===FM)return ES.d;
- const E2=new Uint8ClampedArray(src);
+ let E2=ES&&ES.d&&ES.d.length===src.length&&ES.d!==src?ES.d:null;if(E2)E2.set(src);else E2=new Uint8ClampedArray(src);
+ const F=fframe(),sref=skinRef();
+ // everything under the beard is kept, so moving the beard slider redraws only the beard
+ const pkey=JSON.stringify([t.bcol,t.ueye,t.tone,t.hcol,W,H,HM&&HM.id]);
+ if(t.beard.v&&ESP&&ESP.src===src&&ESP.fm===FM&&ESP.key===pkey&&ESP.d.length===E2.length)E2.set(ESP.d);
+ else{
  if(t.tone.v)skinTone(E2,t.tone.v);
  if(t.ueye.v)underEye(E2,t.ueye.v/100);
- if(t.hcol.v&&HM){const m=hairMap();recolour(E2,(x,y)=>m[y*W+x],hex(TD.hcol.cols[t.hcol.c||0][1]),t.hcol.v/100,{x0:0,y0:0,w:W,h:H});}
- const F=fframe(),sref=skinRef();
+ if(t.hcol.v&&HM){const m=hairMap();if(m.box.w)recolour(E2,(x,y)=>m[y*W+x],hex(TD.hcol.cols[t.hcol.c||0][1]),t.hcol.v/100,m.box);}
  if(t.bcol.v){// real beard hairs: everything clearly darker than the cheeks inside the beard area
   const bm=beardMask('full',1),{B,reg}=bm,Ys=sref[3];
   recolour(E2,(x,y)=>{const i=(y-B.y0)*B.w+(x-B.x0);if(x<B.x0||y<B.y0||x>=B.x0+B.w||y>=B.y0+B.h)return 0;const k=(y*W+x)*4,Y=.299*src[k]+.587*src[k+1]+.114*src[k+2];return reg[i]*clamp((Ys-Y-14)/40,0,1);},hex(TD.bcol.cols[t.bcol.c||0][1]),t.bcol.v/100,B);}
+  if(t.beard.v){if(!ESP||ESP.d.length!==E2.length)ESP={d:new Uint8ClampedArray(E2.length)};ESP.d.set(E2);ESP.key=pkey;ESP.src=src;ESP.fm=FM;}}
  if(t.beard.v){const sty=TD.beard.cols[t.beard.c||0][2].st,bm=beardMask(sty,(t.beard.c||0)+1),{B,reg,a,g}=bm,s=t.beard.v/100,col=beardColour(),Ys=sref[3],sh=sty==='stubble'?[col[0]*.35+92*.65,col[1]*.35+98*.65,col[2]*.35+108*.65]:[col[0]*1.1,col[1]*1.1,col[2]*1.1];
-  const chinY=dot2(FP(152),F.dn),seed=(t.beard.c||0)+1,thick=sty!=='stubble'&&sty!=='fill';
+  const VF=bm.vf;
   for(let y=0;y<B.h;y++)for(let x=0;x<B.w;x++){const i=y*B.w+x,rg=reg[i],sa=a[i];if(rg<.003&&sa<.003)continue;const k=((B.y0+y)*W+B.x0+x)*4;let r=E2[k],gg=E2[k+1],b=E2[k+2];const Y=.299*r+.587*gg+.114*b;let lf=clamp(Y/Math.max(40,Ys),.5,1.12),vf=1;
    // volume: clumps of hair catch the light differently, and what hangs below the chin sits in its own shadow
-   if(thick){const q=[B.x0+x,B.y0+y],cl=vnoise(q[0],q[1],.022*F.fw,seed+3),bl=clamp((dot2(q,F.dn)-chinY+.02*F.fh)/(.09*F.fh),0,1);vf=(.8+.4*cl)*(1-.3*bl);lf*=vf;}
+   if(VF){vf=VF[i];lf*=vf;}
    let wb=rg*bm.base*s;
    if(sty==='fill'){// only where a beard already is: fill the light gaps between hairs
     const hn=clamp((Ys-Y-4)/40,0,1);wb=rg*s*.55*(1-hn)*clamp((Ys-Y+30)/45,0,1);}
@@ -669,32 +679,48 @@ function effSrc(){if(!FM||!S.t.beard)return src;const t=S.t,on=t.beard.v||t.bcol
  ES={src,key,fm:FM,d:E2};return E2;}
 
 /* --- hair volume and hairline: soft fields that move the hair, never the face --- */
-let HFC=null;
-function hairField(){const t=S.t;if(!FM||!t.hvol||(!t.hvol.v&&!t.hline.v))return null;const key=JSON.stringify([t.hvol.v,t.hline.v,W,H,HM&&HM.id]);if(HFC&&HFC.k===key&&HFC.fm===FM)return HFC;
- const F=fframe(),{dn,sd,fw,fh}=F,P=FP,vol=t.hvol.v/100,line=t.hline.v/100,brow=Math.min(dot2(P(105),dn),dot2(P(334),dn)),c=add2(lrp(P(9),P(10),.5),dn,-.05*fh);
- // where the hair starts above the forehead, across its width
+let HFC=null,HFP=null;
+// the parts of the hair field that do not change with the sliders: hairline, where the hair is, where the face is
+function hairPrep(){const key=JSON.stringify([W,H,HM&&HM.id]);if(HFP&&HFP.k===key&&HFP.fm===FM)return HFP;
+ const F=fframe(),{dn,sd,fw,fh}=F,P=FP,brow=Math.min(dot2(P(105),dn),dot2(P(334),dn)),c=add2(lrp(P(9),P(10),.5),dn,-.05*fh);
  const hl=[],tl=P(54),tr=P(284),xl=dot2(tl,sd),xr=dot2(tr,sd);
  for(let u=0;u<=20;u++){const xs=xl+(xr-xl)*u/20,base=add2(add2(F.t,sd,xs-dot2(F.t,sd)),dn,brow-dot2(F.t,dn));let yh=dot2(F.t,dn)+.01*fh;
   if(HM){for(let s2=0;s2<60;s2++){const yy=brow-.04*fh-s2*fh*.012,p=add2(base,dn,yy-brow);if(hmAt(p[0]/W,p[1]/H)>.5){yh=yy;break;}}}hl.push(yh);}
  const hlAt=xs=>{const u=clamp((xs-xl)/(xr-xl),0,1)*20,i=Math.min(19,u|0),f=u-i;return hl[i]*(1-f)+hl[i+1]*f;};
  const ext=HM?[HM.x0*W,HM.y0*H,(HM.x0+HM.sw)*W,(HM.y0+HM.sh)*H]:[F.mid[0]-fh,F.mid[1]-fh*1.4,F.mid[0]+fh,F.mid[1]+fh*.4];
- const x0=Math.max(0,Math.floor(ext[0])),y0=Math.max(0,Math.floor(ext[1])),x1=Math.min(W,Math.ceil(ext[2])),y1=Math.min(H,Math.ceil(ext[3])),st=Math.max(2,Math.round(fw/70)),gw=Math.ceil((x1-x0)/st)+2,gh=Math.ceil((y1-y0)/st)+2,g=new Float32Array(gw*gh*2);
+ const x0=Math.max(0,Math.floor(ext[0])),y0=Math.max(0,Math.floor(ext[1])),x1=Math.min(W,Math.ceil(ext[2])),y1=Math.min(H,Math.ceil(ext[3])),st=Math.max(2,Math.round(fw/70)),gw=Math.ceil((x1-x0)/st)+2,gh=Math.ceil((y1-y0)/st)+2,N=gw*gh;
  // hair, widened a little past its edge so it can grow into the background
- let hb=null,hbw=0,hbh=0;if(vol&&HM){hbw=gw;hbh=gh;hb=new Float32Array(gw*gh);for(let j=0;j<gh;j++)for(let i=0;i<gw;i++)hb[j*gw+i]=hmAt((x0+i*st)/W,(y0+j*st)/H);featherA(hb,gw,gh,Math.max(1,Math.round(fw*.09/st)));}
+ let hb=null;if(HM){hb=new Float32Array(N);for(let j=0;j<gh;j++)for(let i=0;i<gw;i++)hb[j*gw+i]=hmAt((x0+i*st)/W,(y0+j*st)/H);featherA(hb,gw,gh,Math.max(1,Math.round(fw*.09/st)));}
  const ov=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109].map(P),
   inFace=(x,y)=>{let ins=false;for(let i=0,j=ov.length-1;i<ov.length;j=i++){const a=ov[i],b=ov[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])ins=!ins;}return ins;};
- for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const x=x0+i*st,y=y0+j*st,q=[x,y],ys=dot2(q,dn),xs=dot2(q,sd);let ox=0,oy=0;
-  if(line){const yh=hlAt(xs),across=1-smooth01(.82,1.08,Math.abs((xs-(xl+xr)/2)/((xr-xl)/2))),w=Math.exp(-(((ys-yh)/(fh*.09))**2)/2)*across*(1-smooth01(brow-.1*fh,brow-.03*fh,ys)),d=line*.05*fh*w;ox-=dn[0]*d;oy-=dn[1]*d;}
-  if(vol&&hb){const m=clamp(hb[j*gw+i]*1.9,0,1)*(inFace(x,y)?0:1)*(1-smooth01(F.b[1]+fh*.2,F.b[1]+fh*.9,y)),a=vol*.13*m;if(a>0){const k=a/(1+a);let vx=(c[0]-x)*k,vy=(c[1]-y)*k;const l=Math.hypot(vx,vy),cap=vol*.07*fh;if(l>cap){vx*=cap/l;vy*=cap/l;}ox+=vx;oy+=vy;}}
-  const k=(j*gw+i)*2;g[k]=ox;g[k+1]=oy;}
- if(vol&&hb){// keep the face edge smooth: soften the field once
-  const gx=new Float32Array(gw*gh),gy=new Float32Array(gw*gh);for(let i=0;i<gw*gh;i++){gx[i]=g[i*2];gy[i]=g[i*2+1];}featherA(gx,gw,gh,1);featherA(gy,gw,gh,1);for(let i=0;i<gw*gh;i++){g[i*2]=gx[i];g[i*2+1]=gy[i];}}
+ const lw=new Float32Array(N),vm=new Float32Array(N),vx=new Float32Array(N),vy=new Float32Array(N);
+ for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const x=x0+i*st,y=y0+j*st,q=[x,y],ys=dot2(q,dn),xs=dot2(q,sd),n=j*gw+i;
+  const yh=hlAt(xs),across=1-smooth01(.82,1.08,Math.abs((xs-(xl+xr)/2)/((xr-xl)/2)));lw[n]=Math.exp(-(((ys-yh)/(fh*.09))**2)/2)*across*(1-smooth01(brow-.1*fh,brow-.03*fh,ys));
+  if(hb){vm[n]=clamp(hb[n]*1.9,0,1)*(inFace(x,y)?0:1)*(1-smooth01(F.b[1]+fh*.2,F.b[1]+fh*.9,y));vx[n]=c[0]-x;vy[n]=c[1]-y;}}
+ return HFP={k:key,fm:FM,x0,y0,x1,y1,st,gw,gh,lw,vm,vx,vy,hb:!!hb,dn,fh};}
+function hairField(){const t=S.t;if(!FM||!t.hvol||(!t.hvol.v&&!t.hline.v))return null;const key=JSON.stringify([t.hvol.v,t.hline.v,W,H,HM&&HM.id]);if(HFC&&HFC.k===key&&HFC.fm===FM)return HFC;
+ const Q=hairPrep(),{x0,y0,x1,y1,st,gw,gh,lw,vm,vx,vy,dn,fh}=Q,vol=Q.hb?t.hvol.v/100:0,line=t.hline.v/100,N=gw*gh,g=new Float32Array(N*2),cap=vol*.07*fh;
+ for(let n=0;n<N;n++){let ox=0,oy=0;
+  if(line){const d=line*.05*fh*lw[n];ox-=dn[0]*d;oy-=dn[1]*d;}
+  if(vol){const a=vol*.13*vm[n];if(a>0){const k=a/(1+a);let ax=vx[n]*k,ay=vy[n]*k;const l=Math.hypot(ax,ay);if(l>cap){ax*=cap/l;ay*=cap/l;}ox+=ax;oy+=ay;}}
+  g[n*2]=ox;g[n*2+1]=oy;}
+ if(vol){// keep the face edge smooth: soften the field once
+  const gx=new Float32Array(N),gy=new Float32Array(N);for(let i=0;i<N;i++){gx[i]=g[i*2];gy[i]=g[i*2+1];}featherA(gx,gw,gh,1);featherA(gy,gw,gh,1);for(let i=0;i<N;i++){g[i*2]=gx[i];g[i*2+1]=gy[i];}}
  return HFC={k:key,fm:FM,x0,y0,x1,y1,st,gw,g};}
+// is the picture fully opaque? then copied pixels need no alpha fix
+let SOPQ=null;function srcOpaque(a){if(SOPQ&&SOPQ.a===a)return SOPQ.v;let v=true;for(let k=3;k<a.length;k+=4)if(a[k]!==255){v=false;break;}SOPQ={a,v};return v;}
 function render(tg,force){
  if(!src||showOrig&&!force)return;
  const A=build(),n=A.length,bf=band(),FXS=[shapeField(),hairField()].filter(Boolean),nfx=FXS.length,sm=S.smooth/100,sh=S.col.sharp/100*.9,o=out.data,s=effSrc(),bl=blr,w=W,h=H,w4=W*4;
- for(let y=0;y<h;y++){
-  for(let x=0;x<w;x++){let sx=x,sy=y;
+ // pixels no ring or field can reach are copied as they are: only the edited area is worked out pixel by pixel
+ const fast=!F&&!bf&&!(sh>0)&&!(sm>0);let bx0=w,by0=h,bx1=0,by1=0;
+ if(fast){for(const a of A){bx0=Math.min(bx0,Math.floor(a.cx-a.rm)-2);bx1=Math.max(bx1,Math.ceil(a.cx+a.rm)+2);by0=Math.min(by0,Math.floor(a.cy-a.rm)-2);by1=Math.max(by1,Math.ceil(a.cy+a.rm)+2);}
+  for(const FX of FXS){bx0=Math.min(bx0,FX.x0-1);bx1=Math.max(bx1,FX.x1+1);by0=Math.min(by0,FX.y0-1);by1=Math.max(by1,FX.y1+1);}
+  bx0=clamp(bx0,0,w);bx1=clamp(bx1,0,w);by0=clamp(by0,0,h);by1=clamp(by1,0,h);}
+ const opq=srcOpaque(s),cp=(y,x0,x1)=>{if(x1<=x0)return;const a0=(y*w+x0)*4,a1=(y*w+x1)*4;o.set(s.subarray(a0,a1),a0);if(!opq)for(let k=a0+3;k<a1;k+=4)o[k]=255;};
+ for(let y=0;y<h;y++){let xa=0,xb=w;
+  if(fast){if(y<by0||y>=by1||bx1<=bx0){cp(y,0,w);continue;}xa=bx0;xb=bx1;cp(y,0,xa);cp(y,xb,w);}
+  for(let x=xa;x<xb;x++){let sx=x,sy=y;
    if(F){const fi=(y*w+x)*2;sx+=F[fi];sy+=F[fi+1];}
    for(let q=0;q<nfx;q++){const FX=FXS[q];if(x>=FX.x0&&x<FX.x1&&y>=FX.y0&&y<FX.y1){const gx=(x-FX.x0)/FX.st,gy=(y-FX.y0)/FX.st,ix=gx|0,iy=gy|0,fx=gx-ix,fy=gy-iy,k=(iy*FX.gw+ix)*2,k2=k+FX.gw*2,g=FX.g,a0=(1-fx)*(1-fy),a1=fx*(1-fy),a2=(1-fx)*fy,a3=fx*fy;
     sx+=g[k]*a0+g[k+2]*a1+g[k2]*a2+g[k2+2]*a3;sy+=g[k+1]*a0+g[k+3]*a1+g[k2+1]*a2+g[k2+3]*a3;}
@@ -828,9 +854,20 @@ function makeup(o){for(const d of TOOLS){if(d.t!=='mk')continue;const st=S.t[d.i
    else if(d.id==='blush'){nr=r*(.62+.38*tr/255);ng=g*(.62+.38*tg/255);nb=b*(.62+.38*tb/255);nr+=(tr-nr)*.12;ng+=(tg-ng)*.12;nb+=(tb-nb)*.12;wa*=s2*.55;}
    else{nr=r*tr/205;ng=g*tg/205;nb=b*tb/205;nr+=(tr-nr)*.3;ng+=(tg-ng)*.3;nb+=(tb-nb)*.3;wa*=Math.min(1,s2*.95);}
    o[k]=r+(nr-r)*wa;o[k+1]=g+(ng-g)*wa;o[k+2]=b+(nb-b)*wa;}}}}
-function bgBlur(o){const st=S.t.bgblur;if(!st.v)return;const d=TD.bgblur,rad=Math.max(1,Math.round(M*.022*st.v/100)),bb=boxBlur(o,W,H,rad),p=st.pts[0],cx=p[0]*W,cy=p[1]*H,rx=st.r*M*d.ax,ry=st.r*M*d.ay,a=st.a||0,ca=Math.cos(a),sa=Math.sin(a),fe=.35;
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const lx=(x-cx)*ca+(y-cy)*sa,ly=-(x-cx)*sa+(y-cy)*ca,dd=Math.sqrt((lx/rx)**2+(ly/ry)**2);if(dd<=1)continue;let t=clamp((dd-1)/fe,0,1);t=t*t*(3-2*t);const k=(y*W+x)*4;
-  o[k]+=(bb[k]-o[k])*t;o[k+1]+=(bb[k+1]-o[k+1])*t;o[k+2]+=(bb[k+2]-o[k+2])*t;}}
+function bgBlur(o){const st=S.t.bgblur;if(!st.v)return;const d=TD.bgblur,rad=Math.max(1,Math.round(M*.022*st.v/100)),p=st.pts[0],cx=p[0]*W,cy=p[1]*H,rx=st.r*M*d.ax,ry=st.r*M*d.ay,a=st.a||0,ca=Math.cos(a),sa=Math.sin(a),fe=.35;
+ // a wide blur looks the same worked out on a smaller copy: shrink, blur, and read it back smoothly
+ const f=rad>=12?4:rad>=2?2:1,sw=Math.ceil(W/f),sh=Math.ceil(H/f);let sb;
+ if(f===1)sb=boxBlur(o,W,H,rad);
+ else{const acc=new Float32Array(sw*sh*4);for(let y=0;y<H;y++){const ro=((y/f)|0)*sw;for(let x=0;x<W;x++){const k=(y*W+x)*4,q=(ro+((x/f)|0))*4;acc[q]+=o[k];acc[q+1]+=o[k+1];acc[q+2]+=o[k+2];acc[q+3]++;}}
+  const small=new Uint8ClampedArray(sw*sh*4);for(let q=0;q<acc.length;q+=4){const n=acc[q+3]||1;small[q]=acc[q]/n;small[q+1]=acc[q+1]/n;small[q+2]=acc[q+2]/n;small[q+3]=255;}
+  sb=boxBlur(small,sw,sh,Math.max(1,Math.round(rad/f)));}
+ const ix=new Int32Array(W),fxa=new Float32Array(W);if(f>1)for(let x=0;x<W;x++){const g=clamp((x+.5)/f-.5,0,sw-1.001);ix[x]=g|0;fxa[x]=g-(g|0);}
+ const rx2=1/(rx*rx),ry2=1/(ry*ry);
+ for(let y=0;y<H;y++){let iy=0,fy=0;if(f>1){const g=clamp((y+.5)/f-.5,0,sh-1.001);iy=g|0;fy=g-iy;}const dy=y-cy;
+  for(let x=0;x<W;x++){const dx=x-cx,lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca,d2=lx*lx*rx2+ly*ly*ry2;if(d2<=1)continue;let t=clamp((Math.sqrt(d2)-1)/fe,0,1);t=t*t*(3-2*t);const k=(y*W+x)*4;let r,g,b;
+   if(f===1){r=sb[k];g=sb[k+1];b=sb[k+2];}
+   else{const fx=fxa[x],q=(iy*sw+ix[x])*4,q2=q+sw*4,a0=(1-fx)*(1-fy),a1=fx*(1-fy),a2=(1-fx)*fy,a3=fx*fy;r=sb[q]*a0+sb[q+4]*a1+sb[q2]*a2+sb[q2+4]*a3;g=sb[q+1]*a0+sb[q+5]*a1+sb[q2+1]*a2+sb[q2+5]*a3;b=sb[q+2]*a0+sb[q+6]*a1+sb[q2+2]*a2+sb[q2+6]*a3;}
+   o[k]+=(r-o[k])*t;o[k+1]+=(g-o[k+1])*t;o[k+2]+=(b-o[k+2])*t;}}}
 const T=[0,0,0];
 const FILT={
  f_vivid:(r,g,b)=>{const L=.299*r+.587*g+.114*b;T[0]=(L+(r-L)*1.4-128)*1.08+128;T[1]=(L+(g-L)*1.4-128)*1.08+128;T[2]=(L+(b-L)*1.4-128)*1.08+128;},
