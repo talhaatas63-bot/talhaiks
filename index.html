@@ -74,6 +74,9 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .sws button{flex:none;width:36px;height:36px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(58,41,68,.18)}
 .sws button.st{background:var(--sf);display:grid;place-items:center}
 .sws button.st svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sws button.md{width:auto;height:40px;border-radius:20px;padding:0 14px 0 10px;display:flex;gap:6px;align-items:center;color:var(--ink);font:600 13px Figtree,system-ui,sans-serif;position:relative}
+.sws button.md svg{width:22px;height:22px}
+.sws button.u::after{content:'';position:absolute;top:3px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--ac)}
 .sws button[aria-pressed=true]{box-shadow:0 0 0 3px var(--sf),0 0 0 5px var(--ink)}
 .lock span{flex:1;font-weight:700;font-size:14px}
 .lock small{display:block;color:var(--mu);font-weight:500;font-size:13px}
@@ -233,6 +236,7 @@ const I={
  vig:'<rect x="3" y="5" width="18" height="14" rx="3"/><ellipse cx="12" cy="12" rx="5" ry="4"/>',
  crop:'<path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/>',
  lipstick:'<path d="M9 21h6v-8H9z"/><path d="M10 13V7l4-3v9"/>',
+ shape:'<path d="M5 4q0 10 7 16 7-6 7-16"/><path d="M9 9h.01M15 9h.01"/><path d="M3 12l2-1M21 12l-2-1"/>',
  brow:'<path d="M3 14q8-7 18-2"/><path d="M5 13.5q7-4 13-1.5" opacity=".5"/>',
  lash:'<path d="M3 14q9 6 18 0"/><path d="M6 15.5l-2 3M9.5 17l-1 3.5M14.5 17l1 3.5M18 15.5l2 3"/>',
  liner:'<path d="M2 13q9-6 17-1l3-4-1 6q-10-3-19 0z"/>',
@@ -243,7 +247,16 @@ const I={
  teeth:'<path d="M5 8c0-3 3-4 7-4s7 1 7 4c0 3-1 5-2 10-.5 2-2 2-2.5 0L13 13h-2l-1.5 5c-.5 2-2 2-2.5 0C6 13 5 11 5 8z"/>'
 };
 // t: 0 bulge, 1 squeeze, 2 lift, 3 bust, band, smooth, spot, teeth. pts normalised (x/W, y/H); r normalised to the short side.
+const FMODES=[
+ {k:'slim',n:'İnce',bi:0,ic:'M7 4q-1 10 5 16 6-6 5-16'},
+ {k:'width',n:'Genişlik',bi:1,ic:'M5 4q0 10 7 15 7-5 7-15M1 11h3M20 11h3'},
+ {k:'soft',n:'Yumuşat',bi:0,ic:'M6 4v6q0 5 6 9 6-4 6-9V4'},
+ {k:'temple',n:'Şakak',bi:1,ic:'M6 3q-2.5 4 0 8M18 3q2.5 4 0 8M7 12q1 6 5 8 4-2 5-8'},
+ {k:'cheek',n:'Elmacık',bi:0,ic:'M5 4q0 9 7 15 7-6 7-15M6 11l3 0M15 11l3 0'},
+ {k:'chin',n:'Çene',bi:1,ic:'M6 3q0 9 6 13 6-4 6-13M12 17v5M10 20l2 2 2-2'}];
+let fmode='slim';
 const TOOLS=[
+ {id:'shape',c:'face',n:'Yüz şekli',t:'fshape',fm:1,ic:'shape',h:'Yüz kendiliğinden bulunur: modu seç, kaydırıcıyla ayarla. Modlar birlikte kullanılabilir'},
  {id:'eyes',c:'face',n:'Göz büyütme',t:0,pts:[[.4556,.1973],[.5444,.1973]],r:.034,ax:1.25,ay:1,k:.4,ic:'eye',h:'İki halkayı gözlerin üstüne sürükle'},
  {id:'nose',c:'face',n:'Burun inceltme',t:1,pts:[[.5,.2418]],r:.045,ax:.75,ay:1.2,k:.35,ic:'nose',h:'Halkayı burnun üstüne sürükle'},
  {id:'lift',c:'face',n:'Burun kaldırma',t:2,pts:[[.5,.25]],r:.04,ax:.9,ay:1,k:.28,ic:'lift',h:'Halkayı burun ucuna yerleştir'},
@@ -305,7 +318,7 @@ const Z={z:1,px:0,py:0};
 
 let FM=null,AUTO=null,detTok=0,autoMsg='',amT=0;
 function home(d){const a=AUTO&&AUTO[d.id],h={v:0,pts:(a?a.pts:d.pts).map(p=>p.slice()),r:a?a.r:d.r};if(a&&a.a)h.a=a.a;if(d.cols)h.c=0;return h;}
-function defaults(){const t={};TOOLS.forEach(d=>{if(d.pts)t[d.id]=home(d);});return{lock:true,flock:true,smooth:0,bsize:10,fsize:120,spots:[],pushes:[],t,col:{br:0,ct:0,sat:0,warm:0,sharp:0,vig:0},filter:{id:null,v:80},crop:{ar:0,x:.5,y:.5,s:1}};}
+function defaults(){const t={};TOOLS.forEach(d=>{if(d.pts)t[d.id]=home(d);});return{fs:{slim:0,width:0,soft:0,temple:0,cheek:0,chin:0},lock:true,flock:true,smooth:0,bsize:10,fsize:120,spots:[],pushes:[],t,col:{br:0,ct:0,sat:0,warm:0,sharp:0,vig:0},filter:{id:null,v:80},crop:{ar:0,x:.5,y:.5,s:1}};}
 
 /* ---------- sample photo, drawn on the fly ---------- */
 function ell(g,x,y,rx,ry,f){g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fillStyle=f;g.fill();}
@@ -392,15 +405,39 @@ function build(){const L=[],f=S.lock?1:1.7;
   for(const p of st.pts){const rx=st.r*M*d.ax*f,ry=st.r*M*d.ay*f,cx=p[0]*W,cy=p[1]*H,rm=Math.max(rx,ry);let ux=cx-mx,uy=cy-my;const ul=Math.hypot(ux,uy);if(ul<1e-6){ux=1;uy=0;}else{ux/=ul;uy/=ul;}
    L.push({cx,cy,rx,ry,rm,rm2:rm*rm,irx2:1/(rx*rx),iry2:1/(ry*ry),ca,sa,ux,uy,s:st.v/100,k:d.k,t:d.t,sg:d.sg||1,lk:S.lock,pr:S.lock&&d.bp&&blr&&d.t!==4?refsAt(cx,cy,rx,ry,ca,sa):null,pb:S.lock&&d.bp&&blr&&d.t===4?bgRefs(cx,cy,ux,uy,rm):null});}}
  return L;}
+let FSH=null;
+function shapeField(){const f=S.fs;if(!FM||!f)return null;let any=0;for(const k in f)if(f[k])any=1;if(!any)return null;
+ const key=JSON.stringify([f,W,H]);if(FSH&&FSH.k===key&&FSH.fm===FM)return FSH;
+ const P=i=>[FM[i][0]*W,FM[i][1]*H],top=P(10),bot=P(152),fh=Math.hypot(bot[0]-top[0],bot[1]-top[1])||1,dn=[(bot[0]-top[0])/fh,(bot[1]-top[1])/fh],
+  fw=Math.hypot(P(454)[0]-P(234)[0],P(454)[1]-P(234)[1])||1,mid=[(top[0]+bot[0])/2,(top[1]+bot[1])/2],H2=[];
+ const side=q=>{const sx=-dn[1],sy=dn[0],t=(q[0]-mid[0])*sx+(q[1]-mid[1])*sy;return t>=0?[sx,sy]:[-sx,-sy];};// unit vector pointing away from the centre line
+ const add=(ids,ws,fn,sg)=>{ids.forEach((id,j)=>{const q=P(id),o=side(q),d=fn(o,ws[j%ws.length]);H2.push({x:q[0],y:q[1],dx:d[0],dy:d[1],sg});});};
+ const v=k=>(f[k]||0)/100,L=[234,93,132,58,172,136,150],Rr=[454,323,361,288,397,365,379];
+ if(v('slim'))add(L.concat(Rr),[.5,.8,1,1,.9,.7,.5],(o,w)=>[-o[0]*fw*.075*v('slim')*w,-o[1]*fw*.075*v('slim')*w],fw*.13);
+ if(v('width'))add([127,234,93,132,58,172,356,454,323,361,288,397],[.6,.9,1,1,.8,.6],(o,w)=>[o[0]*fw*.06*v('width')*w,o[1]*fw*.06*v('width')*w],fw*.14);
+ if(v('soft'))add([172,136,150,149,397,365,379,378],[1,1,.8,.5],(o,w)=>[-o[0]*fw*.065*v('soft')*w-dn[0]*fh*.02*v('soft')*w,-o[1]*fw*.065*v('soft')*w-dn[1]*fh*.02*v('soft')*w],fw*.1);
+ if(v('temple'))add([162,21,54,127,389,251,284,356],[.7,1,.8,.8],(o,w)=>[o[0]*fw*.045*v('temple')*w,o[1]*fw*.045*v('temple')*w],fw*.12);
+ if(v('cheek'))add([127,234,93,356,454,323],[.6,1,.7],(o,w)=>[-o[0]*fw*.055*v('cheek')*w,-o[1]*fw*.055*v('cheek')*w],fw*.12);
+ if(v('chin'))add([152,148,176,149,377,400,378],[1,.9,.7,.4,.9,.7,.4],(o,w)=>[dn[0]*fh*.06*v('chin')*w,dn[1]*fh*.06*v('chin')*w],fw*.11);
+ if(!H2.length)return null;
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const h of H2){x0=Math.min(x0,h.x);y0=Math.min(y0,h.y);x1=Math.max(x1,h.x);y1=Math.max(y1,h.y);}
+ const pad=fw*.5;x0=Math.max(0,Math.floor(x0-pad));y0=Math.max(0,Math.floor(y0-pad));x1=Math.min(W,Math.ceil(x1+pad));y1=Math.min(H,Math.ceil(y1+pad));
+ const st=Math.max(2,Math.round(fw/70)),gw=Math.ceil((x1-x0)/st)+2,gh=Math.ceil((y1-y0)/st)+2,g=new Float32Array(gw*gh*2);
+ for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const x=x0+i*st,y=y0+j*st;let sx=0,sy=0,sw=0;
+  for(const h of H2){const ex=x-(h.x+h.dx*.5),ey=y-(h.y+h.dy*.5),e=(ex*ex+ey*ey)/(2*h.sg*h.sg);if(e>9)continue;const w=Math.exp(-e);sx+=w*h.dx;sy+=w*h.dy;sw+=w;}
+  const n=Math.max(1,sw),k=(j*gw+i)*2;g[k]=-sx/n;g[k+1]=-sy/n;}
+ return FSH={k:key,fm:FM,x0,y0,x1,y1,st,gw,g};}
 function band(){const st=S.t.tall;if(!st.v)return null;const cy=st.pts[0][1]*H,R=st.r*M,a=cy-R,L=2*R,g=st.v/100*TD.tall.k*L;
  return y=>y<a?y:y<a+L+g?a+(y-a)*L/(L+g):y-g;}
 
 function render(tg,force){
  if(!src||showOrig&&!force)return;
- const A=build(),n=A.length,bf=band(),sm=S.smooth/100,sh=S.col.sharp/100*.9,o=out.data,s=src,bl=blr,w=W,h=H,w4=W*4;
+ const A=build(),n=A.length,bf=band(),FX=shapeField(),sm=S.smooth/100,sh=S.col.sharp/100*.9,o=out.data,s=src,bl=blr,w=W,h=H,w4=W*4;
  for(let y=0;y<h;y++){
   for(let x=0;x<w;x++){let sx=x,sy=y;
    if(F){const fi=(y*w+x)*2;sx+=F[fi];sy+=F[fi+1];}
+   if(FX&&x>=FX.x0&&x<FX.x1&&y>=FX.y0&&y<FX.y1){const gx=(x-FX.x0)/FX.st,gy=(y-FX.y0)/FX.st,ix=gx|0,iy=gy|0,fx=gx-ix,fy=gy-iy,k=(iy*FX.gw+ix)*2,k2=k+FX.gw*2,g=FX.g,a0=(1-fx)*(1-fy),a1=fx*(1-fy),a2=(1-fx)*fy,a3=fx*fy;
+    sx+=g[k]*a0+g[k+2]*a1+g[k2]*a2+g[k2+2]*a3;sy+=g[k+1]*a0+g[k+3]*a1+g[k2+1]*a2+g[k2+3]*a3;}
    if(bf)sy=bf(sy);
    for(let i=0;i<n;i++){const a=A[i],dx=sx-a.cx,dy=sy-a.cy;if(dx*dx+dy*dy>=a.rm2)continue;const lx=dx*a.ca+dy*a.sa,ly=-dx*a.sa+dy*a.ca,d2=lx*lx*a.irx2+ly*ly*a.iry2;if(d2>=1)continue;const q=1-d2,wt=a.lk?q*q:q,ox=sx,oy=sy;
     if(a.t===1){const m=lx*a.s*a.k*a.sg*wt;sx+=m*a.ca;sy+=m*a.sa;}
@@ -650,27 +687,29 @@ $('undo').onclick=()=>go(-1);$('redo').onclick=()=>go(1);
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();go(e.shiftKey?1:-1);}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();go(1);}});
 
 /* ---------- panel ---------- */
-const used=d=>{const t=d.t;return t==='free'?S.pushes.some(g=>g.t===(d.id==='push'?'p':'r')):t==='smooth'?S.smooth>0:t==='spot'?S.spots.length>0:t==='col'?S.col[d.id]!==0:t==='filt'?S.filter.id===d.id&&S.filter.v>0:t==='crop'?d.ar>0&&S.crop.ar===d.ar:S.t[d.id].v!==0;};
+const used=d=>{const t=d.t;if(t==='fshape')return Object.values(S.fs||{}).some(v=>v);return t==='free'?S.pushes.some(g=>g.t===(d.id==='push'?'p':'r')):t==='smooth'?S.smooth>0:t==='spot'?S.spots.length>0:t==='col'?S.col[d.id]!==0:t==='filt'?S.filter.id===d.id&&S.filter.v>0:t==='crop'?d.ar>0&&S.crop.ar===d.ar:S.t[d.id].v!==0;};
 function icon(d){if(d.t!=='crop')return I[d.ic];if(!d.ar)return I.crop;const w=d.ar>=1?16:16*d.ar,h=d.ar>=1?16/d.ar:16;return`<rect x="${12-w/2}" y="${12-h/2}" width="${w}" height="${h}" rx="2"/>`;}
-function rng(d){const t=d.t;return t==='spot'?[4,40]:t==='free'?[20,240]:t==='crop'?[30,100]:WARP(d)||t==='band'||d.bi?[-100,100]:[0,100];}
+function rng(d){const t=d.t;if(t==='fshape')return FMODES.find(m=>m.k===fmode).bi?[-100,100]:[0,100];return t==='spot'?[4,40]:t==='free'?[20,240]:t==='crop'?[30,100]:WARP(d)||t==='band'||d.bi?[-100,100]:[0,100];}
 function renderTools(){
  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.c===cat));
  $('tools').innerHTML=TOOLS.filter(d=>d.c===cat).map(d=>`<button class="chip${d.id===sel?' sel':''}${used(d)?' used':''}" data-id="${d.id}" aria-pressed="${d.id===sel}">${d.sw?`<span class="ic sw" style="background:${d.sw}"></span>`:`<span class="ic"><svg viewBox="0 0 24 24">${icon(d)}</svg></span>`}${d.n}</button>`).join('');
 }
-function val(d){const t=d.t;return t==='free'?S.fsize:t==='smooth'?S.smooth:t==='spot'?S.bsize:t==='col'?S.col[d.id]:t==='filt'?(S.filter.id===d.id?S.filter.v:0):t==='crop'?Math.round(S.crop.s*100):S.t[d.id].v;}
+function val(d){const t=d.t;if(t==='fshape')return (S.fs||{})[fmode]||0;return t==='free'?S.fsize:t==='smooth'?S.smooth:t==='spot'?S.bsize:t==='col'?S.col[d.id]:t==='filt'?(S.filter.id===d.id?S.filter.v:0):t==='crop'?Math.round(S.crop.s*100):S.t[d.id].v;}
 function fill(){const mn=+sl.min,mx=+sl.max,p=(sl.value-mn)/(mx-mn)*100,z=mn<0?50:0;sl.style.setProperty('--a',Math.min(p,z)+'%');sl.style.setProperty('--b',Math.max(p,z)+'%');}
 function showVal(d){const v=val(d),t=d.t;$('tval').textContent=t==='spot'||t==='free'?v+' px fırça':t==='crop'?(d.ar?'%'+v:'Tam boy'):v>0&&rng(d)[0]<0?'+'+v:String(v);}
 function renderPanel(){
- const d=TD[sel],[mn,mx]=rng(d);$('tname').textContent=d.n+(d.cols?' · '+d.cols[S.t[d.id].c||0][0]:'');
+ const d=TD[sel],[mn,mx]=rng(d);$('tname').textContent=d.n+(d.cols?' · '+d.cols[S.t[d.id].c||0][0]:d.t==='fshape'?' · '+FMODES.find(m=>m.k===fmode).n:'');
  sl.min=mn;sl.max=mx;sl.value=val(d);sl.disabled=d.t==='crop'&&!d.ar;$('slw').classList.toggle('bi',mn<0);fill();showVal(d);
  $('treset').textContent=d.t==='spot'?'Lekeleri temizle':d.t==='free'?'Çekmeleri temizle':d.t==='filt'?'Filtreyi kaldır':d.t==='crop'?'Kırpmayı kaldır':'Sıfırla';
  const fp=d.id==='push',on=fp?S.flock:S.lock;$('focus').hidden=!d.pts||d.t==='band';$('lockrow').hidden=!(WARP(d)||fp);swatches(d);$('lock').checked=on;
  $('locktxt').textContent=fp?(on?'Açık: sadece başladığın renkteki bölge uzar, duvar yerinde kalır':'Kapalı: halkanın altındaki her şey uzar'):(d.bp?(on?'Açık: duvar ve çizgiler yerinde kalır, sadece halkanın ortasındaki renkler şekillenir':'Kapalı: halkanın altındaki her şey, arka plan dahil şekillenir'):(on?'Açık: etki halkanın içinde kalır':'Kapalı: etki çevreye yayılır'));
  hint();
 }
-function swatches(d){const el=$('sws');if(!d.cols){el.hidden=true;el.innerHTML='';return;}const ci=S.t[d.id].c||0;el.hidden=false;
+function swatches(d){const el=$('sws');
+ if(d.t==='fshape'){el.hidden=false;const f=S.fs||{};el.innerHTML=FMODES.map((m,i)=>`<button class="st md${f[m.k]?' u':''}" data-ci="${i}" aria-pressed="${m.k===fmode}" aria-label="${m.n}"><svg viewBox="0 0 24 24"><path d="${m.ic}"/></svg>${m.n}</button>`).join('');return;}
+ if(!d.cols){el.hidden=true;el.innerHTML='';return;}const ci=S.t[d.id].c||0;el.hidden=false;
  el.innerHTML=d.cols.map(([n,c,o],i)=>o&&o.ic?`<button class="st" data-ci="${i}" aria-pressed="${i===ci}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" style="color:${c}"><path d="${o.ic}"/></svg></button>`:`<button style="background:${c}" data-ci="${i}" aria-pressed="${i===ci}" title="${n}" aria-label="${n}"></button>`).join('');}
-$('sws').onclick=e=>{const b=e.target.closest('[data-ci]');if(!b)return;const d=TD[sel],st=S.t[d.id];st.c=+b.dataset.ci;if(!st.v)st.v=60;commit();renderTools();renderPanel();req();};
+$('sws').onclick=e=>{const b=e.target.closest('[data-ci]');if(!b)return;if(TD[sel].t==='fshape'){fmode=FMODES[+b.dataset.ci].k;renderPanel();return;}const d=TD[sel],st=S.t[d.id];st.c=+b.dataset.ci;if(!st.v)st.v=60;commit();renderTools();renderPanel();req();};
 function rotp(cx,cy,a,lx,ly){const c=Math.cos(a),s=Math.sin(a);return[cx+lx*c-ly*s,cy+lx*s+ly*c];}
 function lc(m,p,a){const dx=m.x-p[0]*W,dy=m.y-p[1]*H,c=Math.cos(a),s=Math.sin(a);return[dx*c+dy*s,-dx*s+dy*c];}
 function hpos(d,st,p,u){const a=st.a||0,cx=p[0]*W,cy=p[1]*H,rx=st.r*M*d.ax,ry=st.r*M*d.ay,k=.7071,e=rotp(cx,cy,a,rx*k,ry*k),h=rotp(cx,cy,a,rx*k+16*u,ry*k+16*u),t=rotp(cx,cy,a,0,-ry),o=rotp(cx,cy,a,0,-ry-26*u);return{ex:e[0],ey:e[1],x:h[0],y:h[1],tx:t[0],ty:t[1],ox:o[0],oy:o[1]};}
@@ -678,21 +717,21 @@ const canRot=d=>d.ax!==d.ay;
 let small=false;
 function flash(t,ms){autoMsg=t;hint();clearTimeout(amT);if(ms)amT=setTimeout(()=>{autoMsg='';hint();},ms);}
 function hint(){const h=$('hint');h.classList.toggle('orig',showOrig);h.textContent=showOrig?'Orijinal fotoğraf':autoMsg?autoMsg:TD[sel].fm&&!FM?'Bu özellik için yüz bulunmalı: yüzün net göründüğü bir fotoğraf seç':small?'Kişi uzakta: büyüteçle halkaya yakınlaştır, kenar tutamacından küçült':TD[sel].h;}
-$('tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;cat=b.dataset.c;sel=TOOLS.find(d=>d.c===cat).id;renderTools();renderPanel();drawOv();};
+$('tabs').onclick=e=>{fmode='slim';const b=e.target.closest('.tab');if(!b)return;cat=b.dataset.c;sel=TOOLS.find(d=>d.c===cat).id;renderTools();renderPanel();drawOv();};
 $('tools').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;sel=b.dataset.id;const d=TD[sel];
  if(d.t==='filt'&&S.filter.id!==d.id){S.filter={id:d.id,v:S.filter.v||80};commit();req();}
  if(d.t==='crop'&&S.crop.ar!==d.ar){S.crop.ar=d.ar;commit();}
  renderTools();renderPanel();drawOv();};
 sl.oninput=()=>{const d=TD[sel],v=+sl.value,t=d.t,pf=S.filter.id;
  if(t==='smooth')S.smooth=v;else if(t==='spot')S.bsize=v;else if(t==='free'){S.fsize=v;const r=view.getBoundingClientRect(),c=img({clientX:r.left+r.width/2,clientY:r.top+r.height/2});rp={x:c.x/W,y:c.y/H};brushOn(900);drawOv();}
- else if(t==='col')S.col[d.id]=v;else if(t==='filt')S.filter={id:d.id,v};else if(t==='crop'){S.crop.s=v/100;drawOv();}else S.t[sel].v=v;
+ else if(t==='fshape'){S.fs={...(S.fs||{}),[fmode]:v};}else if(t==='col')S.col[d.id]=v;else if(t==='filt')S.filter={id:d.id,v};else if(t==='crop'){S.crop.s=v/100;drawOv();}else S.t[sel].v=v;
  fill();showVal(d);if(t!=='spot'&&t!=='free'&&t!=='crop')req();
  if(t==='filt'&&pf!==d.id)renderTools();else{const c=document.querySelector('.chip.sel');if(c)c.classList.toggle('used',used(d));}};
 sl.onchange=()=>{const t=TD[sel].t;if(t!=='spot'&&t!=='free')commit();};
 let ghT=0;const ghost=on=>{clearTimeout(ghT);if(on)ov.classList.add('ghost');else ghT=setTimeout(()=>ov.classList.remove('ghost'),700);};
 sl.addEventListener('pointerdown',()=>ghost(true));sl.addEventListener('input',()=>ghost(true));['pointerup','pointercancel','change','blur'].forEach(t=>sl.addEventListener(t,()=>ghost(false)));
 sl.ondblclick=()=>$('treset').click();
-$('treset').onclick=()=>{const d=TD[sel];if(d.t==='smooth')S.smooth=0;else if(d.t==='spot')S.spots=[];else if(d.t==='free'){S.pushes=[];F=null;S.fid=curFid=0;}else if(d.t==='col')S.col[d.id]=0;else if(d.t==='filt')S.filter={id:null,v:80};else if(d.t==='crop')S.crop={ar:0,x:.5,y:.5,s:1};else S.t[sel]=home(d);commit();renderTools();renderPanel();req();drawOv();};
+$('treset').onclick=()=>{const d=TD[sel];if(d.t==='fshape')S.fs={...(S.fs||{}),[fmode]:0};else if(d.t==='smooth')S.smooth=0;else if(d.t==='spot')S.spots=[];else if(d.t==='free'){S.pushes=[];F=null;S.fid=curFid=0;}else if(d.t==='col')S.col[d.id]=0;else if(d.t==='filt')S.filter={id:null,v:80};else if(d.t==='crop')S.crop={ar:0,x:.5,y:.5,s:1};else S.t[sel]=home(d);commit();renderTools();renderPanel();req();drawOv();};
 $('lock').onchange=()=>{if(sel==='push')S.flock=$('lock').checked;else S.lock=$('lock').checked;commit();renderPanel();req();drawOv();};
 
 /* ---------- overlay ring ---------- */
