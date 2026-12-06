@@ -47,7 +47,8 @@ header{display:flex;align-items:center;gap:2px;padding:6px 10px}
 .stage{position:absolute;left:0;top:0;transform-origin:0 0;box-shadow:0 0 0 1px rgba(58,41,68,.12)}
 .stage canvas{display:block;width:100%;height:100%}
 .stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;transition:opacity .15s}
-.stage svg.ghost{opacity:.12}
+.stage svg{transition:opacity .18s}
+.stage svg.ghost{opacity:0;pointer-events:none}
 .hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.92);border:1px solid var(--ln);padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;width:max-content;max-width:calc(100% - 24px);text-align:center;pointer-events:none}
 .hint.orig{background:var(--ac);color:var(--on);border-color:var(--ac)}
 .zoom{position:absolute;left:10px;bottom:10px;width:auto;min-width:44px;padding:0 10px;background:rgba(255,255,255,.92);border:1px solid var(--ln);font-weight:700;font-size:13px}
@@ -1026,7 +1027,7 @@ function val(d){const t=d.t;if(t==='fshape')return (S.fs||{})[fmode]||0;return t
 function fill(){const mn=+sl.min,mx=+sl.max,p=(sl.value-mn)/(mx-mn)*100,z=mn<0?50:0;sl.style.setProperty('--a',Math.min(p,z)+'%');sl.style.setProperty('--b',Math.max(p,z)+'%');}
 function showVal(d){const v=val(d),t=d.t;$('tval').textContent=t==='spot'||t==='free'?v+' px fırça':t==='crop'?(d.ar?'%'+v:'Tam boy'):v>0&&rng(d)[0]<0?'+'+v:String(v);}
 function renderPanel(){
- const d=TD[sel],[mn,mx]=rng(d);$('tname').textContent=d.n+(d.cols?' · '+d.cols[S.t[d.id].c||0][0]:d.t==='fshape'?' · '+FMODES.find(m=>m.k===fmode).n:'');
+ showOv();const d=TD[sel],[mn,mx]=rng(d);$('tname').textContent=d.n+(d.cols?' · '+d.cols[S.t[d.id].c||0][0]:d.t==='fshape'?' · '+FMODES.find(m=>m.k===fmode).n:'');
  sl.min=mn;sl.max=mx;sl.value=val(d);sl.disabled=d.t==='crop'&&!d.ar;$('slw').classList.toggle('bi',mn<0);fill();showVal(d);
  $('treset').textContent=d.t==='spot'?'Lekeleri temizle':d.t==='free'?'Çekmeleri temizle':d.t==='filt'?'Filtreyi kaldır':d.t==='crop'?'Kırpmayı kaldır':'Sıfırla';
  if(d.hair&&FM)needHair();
@@ -1063,7 +1064,9 @@ sl.oninput=()=>{const d=TD[sel],v=+sl.value,t=d.t,pf=S.filter.id;
  fill();showVal(d);if(t!=='spot'&&t!=='free'&&t!=='crop')req();
  if(t==='filt'&&pf!==d.id)renderTools();else{const c=document.querySelector('.chip.sel');if(c)c.classList.toggle('used',used(d));}};
 sl.onchange=()=>{const t=TD[sel].t;if(t!=='spot'&&t!=='free')commit();};
-let ghT=0;const ghost=on=>{clearTimeout(ghT);if(on)ov.classList.add('ghost');else ghT=setTimeout(()=>ov.classList.remove('ghost'),700);};
+let ovOff=false,ovHinted=false;const ringTool=()=>!!(TD[sel]&&TD[sel].pts&&TD[sel].t!=='free');
+const ghost=on=>{if(!ringTool())return;if(on){ovOff=true;ov.classList.add('ghost');}else if(ovOff&&!ovHinted){ovHinted=true;flash('Halkayı yeniden görmek için fotoğrafa dokun',2600);}};
+const showOv=()=>{if(!ovOff)return false;ovOff=false;ov.classList.remove('ghost');return true;};
 sl.addEventListener('pointerdown',()=>ghost(true));sl.addEventListener('input',()=>ghost(true));['pointerup','pointercancel','change','blur'].forEach(t=>sl.addEventListener(t,()=>ghost(false)));
 sl.ondblclick=()=>$('treset').click();
 $('treset').onclick=()=>{const d=TD[sel];if(d.t==='fshape')S.fs={...(S.fs||{}),[fmode]:0};else if(d.t==='smooth')S.smooth=0;else if(d.t==='spot')S.spots=[];else if(d.t==='free'){S.pushes=[];F=null;S.fid=curFid=0;}else if(d.t==='col')S.col[d.id]=0;else if(d.t==='filt')S.filter={id:null,v:80};else if(d.t==='crop')S.crop={ar:0,x:.5,y:.5,s:1};else if(d.t==='ax')S.t[sel]={v:0,c:S.t[sel].c||0};else S.t[sel]=home(d);commit();renderTools();renderPanel();req();drawOv();};
@@ -1154,6 +1157,7 @@ function moveTo(m){const d=TD[sel],st=S.t[sel];
  else if(drag.k==='bsize')st.r=clamp(Math.abs(m.y-st.pts[0][1]*H)/M,.03,.4);}
 view.addEventListener('pointerdown',e=>{
  if(e.target.closest('#empty'))return;
+ if(ovOff&&!showOrig&&S&&!P.size){showOv();return;}// first touch only brings the rings back, it does not move them
  if(showOrig||!S)return;view.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(P.size===2){if(drag&&drag.moved)commit();drag=null;const[a,b]=[...P.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:Z.z,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};return;}
  if(P.size>2)return;const m=img(e);
