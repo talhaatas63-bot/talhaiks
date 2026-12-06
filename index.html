@@ -465,6 +465,17 @@ async function autoFind(){const tok=++detTok;flash('Yüz ve vücut aranıyor…'
  if(tok!==detTok)return;const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(orig,0,0);
  let f=null,q=null;try{if(m.face){const r=m.face.detect(c);f=r.faceLandmarks&&r.faceLandmarks[0]||null;}}catch(e){}
  try{if(m.pose){const r=m.pose.detect(c);q=r.landmarks&&r.landmarks[0]||null;}}catch(e){}
+ // small face in a full-body shot: zoom into the head the body finder located and look again
+ if(!f&&q&&m.face){try{const hp=[0,1,2,3,4,5,6,7,8,9,10].map(i=>q[i]).filter(p=>p&&(p.visibility==null||p.visibility>.3));
+  if(hp.length>=3){let x0=1,y0=1,x1=0,y1=0;hp.forEach(p=>{x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y);});
+   const sw=Math.hypot((q[11].x-q[12].x)*W,(q[11].y-q[12].y)*H),side=Math.max((x1-x0)*W*2.6,sw*1.1,48),cx=(x0+x1)/2*W,cy=(y0+y1)/2*H-side*.05,sx=cx-side/2,sy=cy-side/2;
+   const k=document.createElement('canvas');k.width=k.height=512;k.getContext('2d').drawImage(...(FULL&&FULL.img?[FULL.img,sx*FULL.w/W,sy*FULL.h/H,side*FULL.w/W,side*FULL.h/H]:[c,sx,sy,side,side]),0,0,512,512);
+   const r=m.face.detect(k),L=r.faceLandmarks&&r.faceLandmarks[0];if(L)f=L.map(p=>({x:(sx+p.x*side)/W,y:(sy+p.y*side)/H}));
+   // a tiny face with sunglasses can slip: line the mesh up with the body finder's nose, mouth and eyes
+   const ok=i=>q[i]&&(q[i].visibility==null||q[i].visibility>.5);
+   if(f&&ok(0)&&ok(9)&&ok(10)&&ok(2)&&ok(5)){const md=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2}),dd=(a,b)=>Math.hypot((a.x-b.x)*W,(a.y-b.y)*H),
+    pm=md(q[9],q[10]),pc=md(q[0],pm),pe=md(q[2],q[5]),mm=md(f[13],f[14]),mc=md(f[1],mm),me=md(md(f[33],f[133]),md(f[362],f[263])),
+    s=clamp(dd(pe,pm)/Math.max(dd(me,mm),1),.75,1.5);f=f.map(p=>({x:pc.x+(p.x-mc.x)*s,y:pc.y+(p.y-mc.y)*s}));}}}catch(e){}}
  if(tok!==detTok)return;const A=place(f,q),ids=Object.keys(A);
  if(!ids.length){flash('Yüz bulunamadı: halkaları elle yerleştir',3500);return;}
  AUTO=A;for(const id of ids){const st=S.t[id];if(st&&!st.v&&!st.touched){const h=home(TD[id]);h.c=st.c;S.t[id]=h;}}
